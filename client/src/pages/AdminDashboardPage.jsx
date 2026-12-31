@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Shield, Users, Car, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
@@ -9,6 +10,7 @@ const PIE_COLORS = ['#F28B24', '#171717', '#269B68', '#E53935'];
 
 export default function AdminDashboardPage() {
   const { user, openAuthModal } = useAuth();
+  const { t } = useLanguage();
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('bookings');
@@ -66,7 +68,7 @@ export default function AdminDashboardPage() {
       <div className="section-head">
         <div>
           <span className="pill pill-dark" style={{ marginBottom: 6 }}>RBAC Protected Admin Portal</span>
-          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>Admin Operations Dashboard</h1>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>{t('adminDashTitle')}</h1>
           <p className="section-sub">Live database metrics, driver verification, ride analytics, safety incidents, and feedback.</p>
         </div>
         <button className="btn btn-outline" onClick={load}>Refresh Data</button>

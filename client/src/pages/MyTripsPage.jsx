@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useRide } from '../context/RideContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 import RatingModal from '../components/RatingModal';
@@ -12,6 +13,7 @@ import RatingModal from '../components/RatingModal';
 export default function MyTripsPage() {
   const { user, openAuthModal } = useAuth();
   const { setDestByName, allAreas } = useRide();
+  const { t } = useLanguage();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -107,11 +109,11 @@ export default function MyTripsPage() {
     <div className="container page-shell">
       <div className="section-head">
         <div>
-          <span className="pill pill-orange" style={{ marginBottom: 6 }}>Passenger Dashboard</span>
-          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>Welcome back, {user.fullName.split(' ')[0]}</h1>
-          <p className="section-sub">Your trips, upcoming scheduled rides, smart favourites, and safety status in one place.</p>
+          <span className="pill pill-orange" style={{ marginBottom: 6 }}>{t('navTrips')}</span>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>{t('tripsTitle')}</h1>
+          <p className="section-sub">{t('tripsSub')}</p>
         </div>
-        <Link to="/book" className="btn btn-primary"><Plus size={16} /> Book New Ride</Link>
+        <Link to="/book" className="btn btn-primary"><Plus size={16} /> {t('bookYourRide')}</Link>
       </div>
 
       {/* KPI Row */}
@@ -189,7 +191,7 @@ export default function MyTripsPage() {
             <div className="grid-2" style={{ gap: 8 }}>
               <input type="datetime-local" className="input" min={new Date().toISOString().slice(0, 16)} value={schedForm.scheduledFor} onChange={(e) => setSchedForm((p) => ({ ...p, scheduledFor: e.target.value }))} required />
               <select className="select" value={schedForm.vehicleType} onChange={(e) => setSchedForm((p) => ({ ...p, vehicleType: e.target.value }))}>
-                {['auto', 'car', 'suv', 'taxi', 'bike', 'van', 'ev'].map((v) => <option key={v} value={v}>{v.toUpperCase()}</option>)}
+                {['auto', 'car', 'suv'].map((v) => <option key={v} value={v}>{v.toUpperCase()}</option>)}
               </select>
             </div>
             <button type="submit" className="btn btn-primary btn-sm">Schedule Ride</button>

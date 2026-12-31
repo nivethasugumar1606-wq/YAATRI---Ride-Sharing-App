@@ -1,0 +1,2851 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAATRI – Smart Multi-Stop Ride Sharing</title>
+  <meta name="description" content="One Route. Multiple Riders. Fairer Fares. Multi-stop ride sharing with exact integer-paise segment fare splitting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --primary: #F28B24;
+      --secondary: #E97820;
+      --peach: #FFF0E4;
+      --peach-soft: #FFF7F0;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --text: #191919;
+      --muted: #777777;
+      --border: #ECE6DF;
+      --success: #249B68;
+      --success-bg: #E8F7F0;
+      --danger: #E53935;
+      --danger-bg: #FDECEC;
+      --warning: #D97706;
+      --warning-bg: #FEF4E6;
+      --shadow-sm: 0 2px 10px rgba(25, 25, 25, 0.04);
+      --shadow-md: 0 10px 28px rgba(25, 25, 25, 0.06);
+      --shadow-lg: 0 18px 42px rgba(242, 139, 36, 0.16);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-xl: 28px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Tamil', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 84px;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    p { margin: 0; }
+    button, input, select, textarea { font-family: inherit; font-size: 0.92rem; }
+    button { cursor: pointer; }
+    .container { width: min(1260px, 100% - 28px); margin: 0 auto; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(250, 248, 245, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: grid; place-items: center; color: #fff;
+      box-shadow: 0 6px 16px rgba(242, 139, 36, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-tag {
+      font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--peach); color: var(--secondary); margin-left: 4px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 600; font-size: 0.85rem; padding: 8px 11px; border-radius: 10px;
+      transition: all 0.16s ease;
+    }
+    .nav-btn:hover, .nav-btn.active { background: var(--peach); color: var(--secondary); }
+    .nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Role switch pill */
+    .role-switch {
+      display: inline-flex; background: #fff; border: 1px solid var(--border);
+      padding: 3px; border-radius: 12px; gap: 3px;
+    }
+    .role-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 700; font-size: 0.78rem; padding: 6px 11px; border-radius: 9px;
+      transition: all 0.16s ease;
+    }
+    .role-btn.active { background: var(--text); color: #fff; }
+
+    .lang-select {
+      border: 1px solid var(--border); background: #fff; border-radius: 10px;
+      padding: 6px 9px; font-weight: 600; font-size: 0.8rem; color: var(--text); outline: none;
+    }
+    .icon-btn {
+      position: relative; width: 38px; height: 38px; border-radius: 11px;
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      display: grid; place-items: center; transition: 0.16s ease;
+    }
+    .icon-btn:hover { border-color: var(--primary); background: var(--peach-soft); }
+    .badge-dot {
+      position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px;
+      border-radius: 999px; background: var(--danger); color: #fff;
+      font-size: 0.68rem; font-weight: 700; display: grid; place-items: center; padding: 0 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
+      font-weight: 600; font-size: 0.88rem; transition: all 0.15s ease; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary { background: var(--text); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2d2d2d; }
+    .btn-orange {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; box-shadow: 0 6px 18px rgba(242, 139, 36, 0.25);
+    }
+    .btn-orange:hover:not(:disabled) { box-shadow: 0 8px 22px rgba(233, 120, 32, 0.34); }
+    .btn-peach { background: var(--peach); color: var(--secondary); border-color: #F6CFA8; }
+    .btn-peach:hover:not(:disabled) { background: #FFE2C7; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); background: var(--peach-soft); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
+    .btn-lg { padding: 13px 22px; font-size: 0.96rem; border-radius: 14px; }
+    .btn-full { width: 100%; }
+
+    /* Cards & Pills */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm);
+    }
+    .card-peach {
+      background: linear-gradient(135deg, #FFF7EF 0%, #FFEADB 100%);
+      border-color: #F5D2B0;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .pill-orange { background: var(--peach); color: var(--secondary); border-color: #F5CFA9; }
+    .pill-success { background: var(--success-bg); color: var(--success); border-color: #BCE8D2; }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); border-color: #F5C3C2; }
+    .pill-warning { background: var(--warning-bg); color: var(--warning); border-color: #F2D6B0; }
+    .pill-dark { background: var(--text); color: #fff; }
+    .pill-muted { background: #F3EFEA; color: var(--muted); border-color: var(--border); }
+
+    /* SOS Banner */
+    .sos-banner {
+      display: none; background: var(--danger); color: #fff;
+      padding: 10px 0; position: sticky; top: 70px; z-index: 850;
+      box-shadow: 0 6px 18px rgba(229, 57, 53, 0.25);
+    }
+    .sos-banner.show { display: block; }
+
+    /* Hero */
+    .hero {
+      margin-top: 18px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, #F28B24 0%, #F7AB5A 48%, #FFF0E4 100%);
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .hero h1 { font-size: clamp(1.8rem, 3.6vw, 2.75rem); font-weight: 800; color: #191919; margin-top: 10px; }
+    .hero-sub { font-size: 1rem; color: #2D231B; margin-top: 8px; max-width: 560px; }
+    .hero-metrics {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px;
+    }
+    .metric-box {
+      background: rgba(255, 255, 255, 0.92); border-radius: 15px; padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    .metric-val { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
+    .metric-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
+
+    /* Demo Strip */
+    .demo-bar {
+      background: #fff; border: 1px solid #F2D2B1; border-radius: 18px;
+      padding: 12px 16px; margin-top: 16px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Section & Layout Grids */
+    .section-view { display: none; padding-top: 18px; }
+    .section-view.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-main { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 18px; align-items: start; margin-top: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+    .input, .select {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; color: var(--text); outline: none; transition: 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(242, 139, 36, 0.14);
+    }
+    .input.err { border-color: var(--danger); }
+    .error-msg { font-size: 0.78rem; color: var(--danger); font-weight: 600; }
+
+    /* Vehicle cards (ONLY Auto & Car) */
+    .vehicle-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .veh-card {
+      border: 2px solid var(--border); border-radius: 16px; padding: 12px; background: #fff;
+      display: flex; flex-direction: column; gap: 7px; text-align: left; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .veh-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .veh-card.selected { border-color: var(--primary); background: var(--peach-soft); box-shadow: 0 0 0 3px rgba(242,139,36,0.14); }
+    .veh-illus {
+      width: 100%; height: 84px; border-radius: 12px; background: var(--bg);
+      display: grid; place-items: center; overflow: hidden;
+    }
+
+    /* Segmented toggle */
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 5px; border-radius: 13px; border: 1px solid var(--border); }
+    .seg button {
+      border: none; background: transparent; padding: 9px 10px; border-radius: 10px;
+      font-weight: 700; font-size: 0.84rem; color: var(--muted); transition: 0.15s ease;
+    }
+    .seg button.active { background: var(--text); color: #fff; }
+
+    /* Map */
+    .map-box {
+      position: relative; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--border); background: #EFECE6;
+    }
+    .map-box.fullscreen {
+      position: fixed; inset: 12px; z-index: 1500; border-radius: 20px; box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+    }
+    #yaatri-map { width: 100%; height: 390px; z-index: 1; }
+    .map-box.fullscreen #yaatri-map { height: 100%; }
+    .map-toolbar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--border);
+    }
+    .map-legend {
+      display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 12px;
+      background: #FAF8F5; border-top: 1px solid var(--border); font-size: 0.74rem; color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Route Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 0; margin-top: 10px; }
+    .tl-step { display: grid; grid-template-columns: 30px 1fr; gap: 10px; position: relative; padding-bottom: 14px; }
+    .tl-step:last-child { padding-bottom: 0; }
+    .tl-rail { display: flex; flex-direction: column; align-items: center; }
+    .tl-node {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff;
+      font-size: 0.7rem; font-weight: 800; display: grid; place-items: center;
+      border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.16); z-index: 2;
+    }
+    .tl-node.start { background: var(--success); }
+    .tl-node.end { background: var(--text); }
+    .tl-line { width: 3px; flex: 1; background: #F0DFCD; margin-top: 2px; border-radius: 2px; }
+    .tl-step:last-child .tl-line { display: none; }
+    .tl-content {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--bg); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    .tfoot-row td { background: var(--peach-soft); font-weight: 800; color: var(--text); }
+
+    /* Fare Cards */
+    .fare-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .fare-card {
+      border: 1.5px solid var(--border); border-radius: 16px; padding: 14px; background: #fff;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .fare-amt { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.55rem; font-weight: 800; color: var(--secondary); }
+
+    /* Seat dots */
+    .seat-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .seat-chip {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 800; font-size: 0.8rem; border: 1.5px solid var(--border);
+    }
+    .seat-chip.occ { background: var(--text); color: #fff; border-color: var(--text); }
+    .seat-chip.free { background: var(--success-bg); color: var(--success); border-color: #BCE8D2; }
+
+    /* Neighbours */
+    .nbr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .nbr-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 13px; padding: 10px; text-align: center; }
+    .nbr-stat strong { display: block; font-size: 1.35rem; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .nbr-stat span { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(25,25,25,0.56);
+      backdrop-filter: blur(4px); z-index: 2000; place-items: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #fff; width: min(500px, 100%); max-height: 92vh; overflow-y: auto;
+      border-radius: 24px; padding: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.24);
+      border: 1px solid var(--border);
+    }
+    .otp-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0; }
+    .otp-input {
+      width: 100%; height: 54px; text-align: center; font-size: 1.45rem; font-weight: 800;
+      border: 2px solid var(--border); border-radius: 13px; background: var(--bg); outline: none;
+    }
+    .otp-input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(242,139,36,0.16); }
+
+    /* Toasts */
+    .toast-wrap {
+      position: fixed; top: 82px; right: 16px; z-index: 2500;
+      display: flex; flex-direction: column; gap: 8px; width: min(350px, calc(100vw - 32px));
+    }
+    .toast {
+      background: var(--text); color: #fff; padding: 12px 14px; border-radius: 14px;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.22); font-size: 0.84rem;
+      display: flex; align-items: flex-start; gap: 9px; animation: slideIn 0.2s ease;
+    }
+    .toast.success { background: #1B7750; }
+    .toast.danger { background: #C62828; }
+    .toast.orange { background: #C96511; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Notification Drawer */
+    .notif-popover {
+      display: none; position: fixed; top: 76px; right: 16px; width: min(380px, calc(100vw - 32px));
+      max-height: 75vh; overflow-y: auto; background: #fff; border: 1px solid var(--border);
+      border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.16); z-index: 1600;
+    }
+    .notif-popover.open { display: block; }
+    .notif-item { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+    .notif-item.unread { background: var(--peach-soft); }
+
+    /* Mobile bottom nav */
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 900;
+      background: rgba(255,255,255,0.97); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 6px 4px;
+      justify-content: space-around; align-items: center;
+    }
+    .mob-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 0.68rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; border-radius: 10px;
+    }
+    .mob-btn.active { color: var(--secondary); background: var(--peach); }
+
+    /* Driver stop editor rows */
+    .stop-edit-row { display: grid; grid-template-columns: 1.4fr 0.7fr auto; gap: 8px; align-items: center; }
+
+    /* Stepper */
+    .stepper { display: inline-flex; align-items: center; gap: 10px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 4px; }
+    .stepper button { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-weight: 800; }
+
+    @media (max-width: 1024px) {
+      .hero, .grid-main { grid-template-columns: 1fr; }
+      .hero-metrics, .grid-4, .nbr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .mobile-nav { display: flex; }
+      .grid-2, .grid-3, .vehicle-pair { grid-template-columns: 1fr; }
+      .hero { padding: 20px 16px; }
+      .card { padding: 15px; }
+      .stop-edit-row { grid-template-columns: 1fr 80px auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" id="nav-logo">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        </div>
+        <span>YAATRI <span class="brand-tag">FareShare</span></span>
+      </div>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="home" data-i18n="navHome">Home</button>
+        <button class="nav-btn" data-tab="find" data-i18n="navFind">Find Rides</button>
+        <button class="nav-btn" data-tab="booking" data-i18n="navBooking">My Booking</button>
+        <button class="nav-btn" data-tab="trips" data-i18n="navTrips">My Trips</button>
+        <button class="nav-btn" data-tab="safety" data-i18n="navSafety">Safety</button>
+        <button class="nav-btn" data-tab="profile" data-i18n="navProfile">Profile</button>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="role-switch" role="group" aria-label="Role switch">
+          <button class="role-btn active" id="role-passenger" data-i18n="rolePassenger">Passenger</button>
+          <button class="role-btn" id="role-driver" data-i18n="roleDriver">Driver</button>
+        </div>
+
+        <select class="lang-select" id="lang-select" aria-label="Language Selector">
+          <option value="en">English</option>
+          <option value="ta">தமிழ்</option>
+          <option value="hi">हिंदी</option>
+        </select>
+
+        <button class="icon-btn" id="notif-toggle" aria-label="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="badge-dot" id="notif-badge" style="display:none;">0</span>
+        </button>
+
+        <button class="btn btn-danger btn-sm" id="top-sos-btn" data-i18n="sosBtn">SOS</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SOS Active Banner -->
+  <div class="sos-banner" id="sos-banner">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <strong id="sos-banner-text">SOS ACTIVE — Location prepared for manual sharing.</strong>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm" style="background:#fff;color:var(--danger);" id="sos-reopen-btn" data-i18n="sosViewOptions">Share Options</button>
+        <button class="btn btn-sm" style="background:#191919;color:#fff;" id="sos-cancel-banner-btn" data-i18n="sosCancelMode">Cancel SOS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Popover -->
+  <div class="notif-popover" id="notif-popover">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <strong data-i18n="notifTitle">Notifications</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-outline btn-sm" id="notif-mark-read" data-i18n="markAllRead">Mark all read</button>
+        <button class="btn btn-outline btn-sm" id="notif-close">✕</button>
+      </div>
+    </div>
+    <div id="notif-list"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- Hero + Global Live Stats -->
+    <section class="hero">
+      <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="pill" style="background:#fff;color:var(--text);" id="hero-sync-pill">● Sync Active</span>
+          <span class="pill" style="background:#191919;color:#fff;" id="hero-route-badge">Coimbatore • 8.0 km</span>
+        </div>
+        <h1 data-i18n="heroTitle">One Route. Multiple Riders. Fairer Fares.</h1>
+        <p class="hero-sub" data-i18n="heroSub">Share the same Auto or Car across intermediate stops with exact integer-paise proportional segment fare splitting.</p>
+        <div class="hero-metrics">
+          <div class="metric-box"><div class="metric-val" id="m-total-seats">3</div><div class="metric-lbl" data-i18n="totalSeats">Total Seats</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-occ-seats">1</div><div class="metric-lbl" data-i18n="occupiedSeats">Occupied Seats</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-left-seats" style="color:var(--success);">2</div><div class="metric-lbl" data-i18n="seatsLeft">Seats Left</div></div>
+          <div class="metric-box"><div class="metric-val" id="m-cur-pax">1</div><div class="metric-lbl" data-i18n="currentPassengers">Current Passengers</div></div>
+        </div>
+      </div>
+
+      <!-- Compact Live Weather Widget -->
+      <div class="card" style="background:rgba(255,255,255,0.96);" id="weather-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <span class="pill pill-success" id="weather-source-pill">Open-Meteo</span>
+            <h3 style="margin-top:6px;font-size:1.35rem;" id="weather-temp">--°C</h3>
+            <div style="font-size:0.84rem;color:var(--muted);font-weight:600;" id="weather-cond">Loading Coimbatore weather...</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="weather-refresh-btn" data-i18n="refresh">Refresh</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:10px;font-size:0.78rem;color:var(--muted);flex-wrap:wrap;" id="weather-meta"></div>
+        <div style="margin-top:10px;padding:9px 11px;border-radius:11px;background:var(--peach-soft);font-size:0.8rem;font-weight:600;color:#6E3A08;" id="weather-rec"></div>
+      </div>
+    </section>
+
+    <!-- Evaluator One-Click Demo Bar -->
+    <div class="demo-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="pill pill-orange" data-i18n="demoControls">Demo Simulation</span>
+        <span style="font-size:0.82rem;color:var(--muted);" id="ride-status-summary">Active Ride • Auto • ₹400.00</span>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button class="btn btn-peach btn-sm" id="demo-add-b" data-i18n="addDemoB">Add Demo Passenger B</button>
+        <button class="btn btn-peach btn-sm" id="demo-add-c" data-i18n="addDemoC">Add Demo Passenger C</button>
+        <button class="btn btn-orange btn-sm" id="demo-auto-start" data-i18n="startAutoDemo">Start Automatic Demo</button>
+        <button class="btn btn-outline btn-sm" id="demo-reset" data-i18n="resetDemo">Reset Demo Ride</button>
+      </div>
+    </div>
+
+    <!-- ============ HOME / MAIN DASHBOARD ============ -->
+    <section class="section-view active" id="view-home">
+      <!-- DRIVER MODE PANEL -->
+      <div id="driver-panel" style="display:none;margin-top:16px;">
+        <div class="card card-peach" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <span class="pill pill-dark" data-i18n="driverDashboard">Driver Dashboard</span>
+              <h2 style="margin-top:6px;font-size:1.3rem;" id="drv-ride-title">Stop A → Stop B → Stop C → Destination</h2>
+            </div>
+            <span class="pill pill-success" id="drv-status-pill">OPEN</span>
+          </div>
+          <div class="grid-4">
+            <div class="card" style="padding:12px;"><div class="metric-lbl" data-i18n="totalSeats">Total Seats</div><div class="metric-val" id="drv-total">3</div></div>
+            <div class="card" style="padding:12px;"><div class="metric-lbl" data-i18n="occupiedSeats">Occupied Seats</div><div class="metric-val" id="drv-occ">1</div></div>
+            <div class="card" style="padding:12px;"><div class="metric-lbl" data-i18n="seatsLeft">Seats Left</div><div class="metric-val" id="drv-left">2</div></div>
+            <div class="card" style="padding:12px;"><div class="metric-lbl" data-i18n="currentPassengers">Current Passengers</div><div class="metric-val" id="drv-pax">1</div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Driver Create / Edit Ride -->
+          <div class="card">
+            <h3 style="margin-bottom:10px;" data-i18n="driverRouteEditor">Create / Edit Ride & Stops</h3>
+            <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+              <div class="field">
+                <label data-i18n="selectVehicle">Vehicle</label>
+                <select class="select" id="drv-vehicle-select">
+                  <option value="auto">Auto (Max 3 seats)</option>
+                  <option value="car">Car (Max 4 seats)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="totalFareLabel">Total Ride Fare (₹)</label>
+                <input class="input" type="number" id="drv-fare-input" min="20" step="1" />
+              </div>
+            </div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;" data-i18n="stopsAndDistances">Route Stops & Cumulative Distance (km)</div>
+            <div class="stack" style="gap:8px;" id="drv-stops-editor"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" id="drv-add-stop-btn" data-i18n="addStop">+ Add Stop</button>
+              <button class="btn btn-orange btn-sm" id="drv-save-ride-btn" data-i18n="saveRide">Save & Sync Ride</button>
+            </div>
+          </div>
+
+          <!-- Driver Passenger List -->
+          <div class="card">
+            <h3 style="margin-bottom:10px;" data-i18n="bookedPassengers">Booked Passengers</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colRider">Rider</th>
+                    <th data-i18n="colPickupDrop">Pickup → Drop</th>
+                    <th data-i18n="colSeats">Seats</th>
+                    <th data-i18n="colShare">Fare Share</th>
+                    <th data-i18n="colAction">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="drv-pax-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Two-Column Shared Workspace -->
+      <div class="grid-main">
+        <!-- LEFT COLUMN: Map + Route Timeline + Journey Neighbours -->
+        <div class="stack">
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="map-box" id="map-box">
+              <div class="map-toolbar">
+                <strong style="margin-right:auto;font-size:0.9rem;" data-i18n="mapTitle">Live Interactive Route Map</strong>
+                <button class="btn btn-outline btn-sm" id="map-zoom-in" title="Zoom In">+</button>
+                <button class="btn btn-outline btn-sm" id="map-zoom-out" title="Zoom Out">−</button>
+                <button class="btn btn-outline btn-sm" id="map-fit-btn" data-i18n="fitStops">Fit Stops</button>
+                <button class="btn btn-outline btn-sm" id="map-recenter-btn" data-i18n="recenter">Recenter</button>
+                <button class="btn btn-peach btn-sm" id="map-gps-btn" data-i18n="myLocShort">GPS</button>
+                <button class="btn btn-outline btn-sm" id="map-fs-btn" data-i18n="fullscreen">Fullscreen</button>
+              </div>
+              <div id="yaatri-map"></div>
+              <div id="map-tile-error" style="display:none;padding:8px 12px;background:var(--warning-bg);color:#92400E;font-size:0.78rem;font-weight:600;"></div>
+              <div class="map-legend">
+                <span class="legend-item"><span class="dot" style="background:#249B68;"></span><span data-i18n="legStart">Start</span></span>
+                <span class="legend-item"><span class="dot" style="background:#F28B24;"></span><span data-i18n="legStop">Stop</span></span>
+                <span class="legend-item"><span class="dot" style="background:#191919;"></span><span data-i18n="legDest">Destination</span></span>
+                <span class="legend-item"><span class="dot" style="background:#2563EB;"></span><span data-i18n="legDriver">Driver</span></span>
+                <span class="legend-item"><span class="dot" style="background:#9333EA;"></span><span data-i18n="legBoard">Boarding</span></span>
+                <span class="legend-item"><span class="dot" style="background:#E53935;"></span><span data-i18n="legDrop">Drop</span></span>
+                <span style="margin-left:auto;font-style:italic;" id="route-geom-label"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Route Timeline -->
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <h3 data-i18n="routeTimeline">Route Timeline</h3>
+              <span class="pill pill-muted" id="timeline-dist-badge">8.0 km total</span>
+            </div>
+            <div class="timeline" id="route-timeline"></div>
+          </div>
+
+          <!-- Your Journey Neighbours -->
+          <div class="card card-peach">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 data-i18n="neighboursTitle">Your Journey Neighbours</h3>
+                <p style="font-size:0.8rem;color:#5A4330;" data-i18n="neighboursSub">Calculated from actual overlapping stop indices and segments.</p>
+              </div>
+              <select class="select" id="neighbour-rider-select" style="width:auto;padding:6px 10px;background:#fff;"></select>
+            </div>
+            <div id="neighbour-summary-route" style="margin-top:10px;font-weight:700;font-size:0.9rem;"></div>
+            <div class="nbr-grid" id="neighbour-stats"></div>
+            <div id="neighbour-upcoming" style="margin-top:10px;font-size:0.82rem;color:#473526;display:flex;flex-direction:column;gap:5px;"></div>
+            <div id="neighbour-list" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Seat Counter + Booking Form + Vehicle Selection -->
+        <div class="stack">
+          <!-- Live Seat Counter -->
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <h3 data-i18n="liveSeatCounter">Live Seat Availability</h3>
+              <span class="pill pill-success" id="seat-status-badge">2 Available</span>
+            </div>
+            <div class="seat-bar" id="seat-visual"></div>
+            <p style="font-size:0.8rem;color:var(--muted);margin-top:8px;" id="seat-caption"></p>
+          </div>
+
+          <!-- Booking Form (Passenger View) -->
+          <div class="card" id="booking-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+              <h3 data-i18n="bookYourSeat">Book Your Seat</h3>
+              <span class="pill pill-orange" data-i18n="otpRequiredTag">OTP Verified</span>
+            </div>
+
+            <!-- ONLY TWO VEHICLES: Auto (3) & Car (4) -->
+            <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;" data-i18n="chooseVehicle">Vehicle Type (Auto or Car)</div>
+            <div class="vehicle-pair" id="vehicle-cards"></div>
+
+            <!-- Manual & Automatic Location -->
+            <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <span style="font-size:0.78rem;font-weight:700;color:var(--muted);" data-i18n="pickupAndDrop">Pickup & Destination</span>
+              <button type="button" class="btn btn-peach btn-sm" id="btn-use-gps" data-i18n="useMyLocation">Use My Current Location</button>
+            </div>
+            <div id="gps-confirm-box" style="display:none;margin-top:8px;padding:10px;border-radius:12px;background:var(--success-bg);border:1px solid #BCE8D2;font-size:0.82rem;"></div>
+
+            <div class="grid-2" style="gap:10px;margin-top:8px;">
+              <div class="field">
+                <label data-i18n="pickupLabel">Pickup Stop</label>
+                <select class="select" id="book-pickup-select"></select>
+              </div>
+              <div class="field">
+                <label data-i18n="dropLabel">Destination Stop</label>
+                <select class="select" id="book-drop-select"></select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:10px;margin-top:10px;">
+              <div class="field">
+                <label data-i18n="customLocationLabel">Or Search / Add Custom Coimbatore Stop</label>
+                <input class="input" list="cbe-datalist" id="custom-loc-input" placeholder="e.g. Gandhipuram, Airport..." />
+                <datalist id="cbe-datalist"></datalist>
+              </div>
+              <div class="field">
+                <label data-i18n="addCustomAs">Add Custom Location</label>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm" style="flex:1;" id="add-custom-pickup" data-i18n="setAsPickup">As Pickup</button>
+                  <button type="button" class="btn btn-outline btn-sm" style="flex:1;" id="add-custom-drop" data-i18n="setAsDrop">As Drop</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Solo / With Friends -->
+            <div style="margin-top:12px;">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:5px;" data-i18n="partyMode">Riding Alone or With Friends?</div>
+              <div class="seg">
+                <button type="button" class="active" id="party-solo" data-i18n="solo">Solo (1)</button>
+                <button type="button" id="party-friends" data-i18n="withFriends">With Friends</button>
+              </div>
+              <div id="friends-stepper-wrap" style="display:none;margin-top:8px;align-items:center;justify-content:space-between;background:var(--bg);padding:8px 12px;border-radius:12px;border:1px solid var(--border);">
+                <span style="font-size:0.84rem;font-weight:600;" data-i18n="seatsRequired">Seats Required</span>
+                <div class="stepper">
+                  <button type="button" id="seats-minus">−</button>
+                  <strong id="seats-count-val">2</strong>
+                  <button type="button" id="seats-plus">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Who is this ride for? -->
+            <div style="margin-top:12px;">
+              <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:5px;" data-i18n="whoIsRideFor">Who is this ride for?</div>
+              <div class="seg">
+                <button type="button" class="active" id="for-self" data-i18n="myself">Myself</button>
+                <button type="button" id="for-other" data-i18n="someoneElse">Someone Else</button>
+              </div>
+              <div class="grid-2" style="gap:10px;margin-top:8px;">
+                <div class="field">
+                  <label data-i18n="passengerNameLabel">Passenger Name</label>
+                  <input class="input" id="book-name" placeholder="e.g. Karthik" />
+                </div>
+                <div class="field">
+                  <label data-i18n="mobileLabel">Mobile Number (India)</label>
+                  <input class="input" id="book-phone" maxlength="10" placeholder="9876543210" />
+                </div>
+              </div>
+            </div>
+
+            <div id="book-estimate-box" style="margin-top:12px;padding:12px;border-radius:14px;background:var(--peach-soft);border:1px solid #F5CFA9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-size:0.76rem;color:#6E3A08;font-weight:700;" data-i18n="estSegmentFare">Estimated Segment Share</div>
+                <div style="font-size:0.74rem;color:var(--muted);" id="book-estimate-detail"></div>
+              </div>
+              <strong style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.5rem;color:var(--secondary);" id="book-estimate-amt">₹0.00</strong>
+            </div>
+
+            <div id="book-error-box" style="display:none;margin-top:10px;padding:9px 12px;border-radius:11px;background:var(--danger-bg);color:var(--danger);font-size:0.82rem;font-weight:600;"></div>
+
+            <button type="button" class="btn btn-primary btn-lg btn-full" style="margin-top:12px;" id="confirm-booking-btn" data-i18n="confirmBooking">Confirm Booking & Get OTP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXACT SEGMENT FARE TABLE -->
+      <div class="card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:1.28rem;" data-i18n="segTableTitle">Segment-Based Fare Breakdown</h2>
+            <p style="font-size:0.82rem;color:var(--muted);" data-i18n="segTableSub">Calculated using exact integer paise arithmetic with deterministic remainder allocation.</p>
+          </div>
+          <span class="pill pill-success" id="exact-sum-badge">Exact Total: ₹400.00</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colSegment">Segment</th>
+                <th data-i18n="colDistance">Distance</th>
+                <th data-i18n="colSegFare">Fare</th>
+                <th data-i18n="colActiveRiders">Active Riders</th>
+                <th data-i18n="colSplitPerRider">Fare Per Rider</th>
+              </tr>
+            </thead>
+            <tbody id="segment-fare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PASSENGER FARE CARDS + DEMO PAYMENT -->
+      <div class="card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:1.28rem;" data-i18n="paxFareCardsTitle">Individual Passenger Fare Cards</h2>
+            <p style="font-size:0.82rem;color:var(--muted);" data-i18n="paxFareCardsSub">Demo UPI payment links — no real money is processed.</p>
+          </div>
+          <span class="pill pill-warning" data-i18n="demoPaymentBadge">Demo Payment Mode</span>
+        </div>
+        <div class="fare-cards-grid" id="passenger-fare-cards"></div>
+      </div>
+    </section>
+
+    <!-- ============ FIND RIDES TAB ============ -->
+    <section class="section-view" id="view-find">
+      <div class="card">
+        <h2 data-i18n="findRidesHeading">Available Shared Rides</h2>
+        <p style="color:var(--muted);font-size:0.88rem;margin-top:4px;" data-i18n="findRidesSub">Live rides synchronized across tabs with BroadcastChannel & localStorage.</p>
+        <div class="card card-peach" style="margin-top:14px;" id="find-ride-card"></div>
+      </div>
+    </section>
+
+    <!-- ============ MY BOOKING TAB ============ -->
+    <section class="section-view" id="view-booking">
+      <div class="card">
+        <h2 data-i18n="myBookingHeading">My Latest Booking & Payment</h2>
+        <div id="my-booking-content" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ============ MY TRIPS TAB ============ -->
+    <section class="section-view" id="view-trips">
+      <div class="card">
+        <h2 data-i18n="myTripsHeading">Trip Summary & History</h2>
+        <div id="my-trips-content" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ============ SAFETY CENTRE TAB ============ -->
+    <section class="section-view" id="view-safety">
+      <div class="card" style="background:#FFF6F5;border-color:#F5C3C2;margin-bottom:16px;">
+        <strong style="color:var(--danger);" data-i18n="sosNoticeTitle">Emergency-Services Notice</strong>
+        <p style="font-size:0.84rem;color:#7A1C1A;margin-top:4px;" data-i18n="sosNoticeBody">SOS prepares a shareable Google Maps message and user-initiated SMS links. It does not automatically dispatch police or send SMS without your confirmation. Dial 112 in India for emergencies.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-i18n="emergencyContactsTitle">3 Emergency Contacts</h3>
+          <div class="stack" style="gap:10px;margin-top:12px;" id="ec-inputs"></div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--success-bg);font-weight:600;font-size:0.84rem;color:#176642;">
+            <input type="checkbox" id="share-live-toggle" checked />
+            <span data-i18n="shareLiveLabel">Share Live Location With Emergency Contacts</span>
+          </label>
+          <button class="btn btn-primary btn-full" style="margin-top:12px;" id="save-ec-btn" data-i18n="saveContacts">Save Emergency Contacts</button>
+        </div>
+        <div class="card card-peach" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;">
+          <div style="width:68px;height:68px;border-radius:20px;background:var(--danger);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.25rem;box-shadow:0 12px 28px rgba(229,57,53,0.3);">SOS</div>
+          <h3 data-i18n="sosCardTitle">Instant Location Alert</h3>
+          <p style="font-size:0.86rem;color:#523D2B;" data-i18n="sosCardSub">Captures GPS, generates Google Maps URL, copies message, and prepares SMS/Share options.</p>
+          <button class="btn btn-danger btn-lg" id="safety-sos-btn" data-i18n="triggerSos">Trigger SOS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROFILE TAB ============ -->
+    <section class="section-view" id="view-profile">
+      <div class="card" style="max-width:600px;">
+        <h2 data-i18n="profileHeading">Rider Profile & Preferences</h2>
+        <div class="grid-2" style="gap:10px;margin-top:14px;">
+          <div class="field">
+            <label data-i18n="passengerNameLabel">Name</label>
+            <input class="input" id="profile-name" />
+          </div>
+          <div class="field">
+            <label data-i18n="mobileLabel">Mobile Number</label>
+            <input class="input" id="profile-phone" maxlength="10" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" id="save-profile-btn" data-i18n="saveProfile">Save Profile</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mob-btn active" data-tab="home" data-i18n="navHome">Home</button>
+    <button class="mob-btn" data-tab="find" data-i18n="navFind">Find</button>
+    <button class="mob-btn" data-tab="booking" data-i18n="navBooking">Booking</button>
+    <button class="mob-btn" data-tab="trips" data-i18n="navTrips">Trips</button>
+    <button class="mob-btn" data-tab="safety" data-i18n="navSafety">Safety</button>
+  </nav>
+
+  <!-- OTP Verification Modal -->
+  <div class="modal-backdrop" id="otp-modal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div>
+          <span class="pill pill-warning" data-i18n="demoOtpMode">DEMO OTP MODE — No SMS sent</span>
+          <h2 style="margin-top:8px;" data-i18n="otpHeading">Verify Your Ride</h2>
+          <p style="font-size:0.86rem;color:var(--muted);margin-top:4px;" data-i18n="otpSub">Enter the 6-digit verification code to confirm your booking.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" id="otp-close-btn">✕</button>
+      </div>
+
+      <div id="otp-demo-display" style="margin-top:12px;padding:12px;border-radius:14px;background:var(--peach-soft);border:1px solid #F5CFA8;text-align:center;">
+        <div style="font-size:0.74rem;font-weight:700;color:#6E3A08;" data-i18n="demoOtpCodeLabel">DEMO VERIFICATION CODE</div>
+        <div id="otp-demo-code" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.85rem;font-weight:800;letter-spacing:0.25em;color:var(--secondary);margin-top:2px;">000000</div>
+      </div>
+
+      <div class="otp-row" id="otp-boxes">
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 1" />
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 2" />
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 3" />
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 4" />
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 5" />
+        <input class="otp-input" maxlength="1" inputmode="numeric" aria-label="OTP digit 6" />
+      </div>
+
+      <div id="otp-error" class="error-msg" style="min-height:18px;text-align:center;margin-bottom:6px;"></div>
+
+      <button class="btn btn-orange btn-lg btn-full" id="otp-verify-btn" data-i18n="verifyConfirmBtn">Verify & Confirm Booking</button>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:0.82rem;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-outline btn-sm" id="otp-resend-btn" data-i18n="resendOtp">Resend OTP</button>
+        <button class="btn btn-outline btn-sm" id="otp-change-phone-btn" data-i18n="changeMobile">Change Mobile Number</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS Modal -->
+  <div class="modal-backdrop" id="sos-modal">
+    <div class="modal" style="border-color:var(--danger);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="color:var(--danger);" data-i18n="sosModalTitle">Emergency SOS</h2>
+        <button class="btn btn-outline btn-sm" id="sos-close-btn">✕</button>
+      </div>
+      <div style="padding:10px 12px;border-radius:12px;background:var(--danger-bg);color:#7A1C1A;font-size:0.82rem;margin-bottom:12px;" data-i18n="sosNoticeBody"></div>
+      <div id="sos-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-backdrop" id="pay-modal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 data-i18n="payModalTitle">Pay Your Share</h2>
+        <button class="btn btn-outline btn-sm" id="pay-close-btn">✕</button>
+      </div>
+      <div id="pay-modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ==================== SAFETY & HELPERS ==================== */
+    const STORAGE_KEY = 'yaatri_fareshare_v1';
+    const CHANNEL_NAME = 'yaatri_sync';
+    const INDIAN_PHONE_RE = /^[6-9]\d{9}$/;
+    const MAX_OTP_ATTEMPTS = 5;
+    const RESEND_COOLDOWN_SEC = 30;
+
+    const VEH_SPECS = {
+      auto: { id: 'auto', maxSeats: 3, etaMin: 3 },
+      car: { id: 'car', maxSeats: 4, etaMin: 5 },
+    };
+
+    const CBE_LOCATIONS = [
+      { name: 'Gandhipuram', lat: 11.0183, lng: 76.9685 },
+      { name: 'RS Puram', lat: 11.0086, lng: 76.9510 },
+      { name: 'Peelamedu', lat: 11.0285, lng: 77.0029 },
+      { name: 'Saibaba Colony', lat: 11.0294, lng: 76.9445 },
+      { name: 'Singanallur', lat: 10.9985, lng: 77.0272 },
+      { name: 'Hopes College', lat: 11.0280, lng: 77.0220 },
+      { name: 'Ukkadam', lat: 10.9901, lng: 76.9614 },
+      { name: 'Podanur', lat: 10.9612, lng: 76.9854 },
+      { name: 'Coimbatore Railway Station', lat: 10.9974, lng: 76.9668 },
+      { name: 'Coimbatore Airport', lat: 11.0300, lng: 77.0434 },
+    ];
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtRs(paise) {
+      const sign = paise < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(Number(paise) || 0));
+      return sign + '₹' + (abs / 100).toFixed(2);
+    }
+
+    function fmtAmtPlain(paise) {
+      return (Math.round(Number(paise) || 0) / 100).toFixed(2);
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function firstNameOnly(name) {
+      return String(name || 'Rider').trim().split(/\s+/)[0];
+    }
+
+    /* ==================== TRANSLATION SYSTEM (EN / TA / HI) ==================== */
+    const translations = {
+      en: {
+        navHome: 'Home', navFind: 'Find Rides', navBooking: 'My Booking', navTrips: 'My Trips',
+        navSafety: 'Safety', navProfile: 'Profile',
+        rolePassenger: 'Passenger', roleDriver: 'Driver', sosBtn: 'SOS',
+        sosViewOptions: 'Share Options', sosCancelMode: 'Cancel SOS',
+        sosBannerActive: 'SOS ACTIVE — Location prepared for manual sharing. Dial 112 in emergencies.',
+        notifTitle: 'Notifications', markAllRead: 'Mark all read', noNotifications: 'No notifications yet.',
+        heroTitle: 'One Route. Multiple Riders. Fairer Fares.',
+        heroSub: 'Share the same Auto or Car across intermediate stops with exact integer-paise proportional segment fare splitting.',
+        totalSeats: 'Total Seats', occupiedSeats: 'Occupied Seats', seatsLeft: 'Seats Left',
+        currentPassengers: 'Current Passengers',
+        refresh: 'Refresh', demoControls: 'Demo Simulation',
+        addDemoB: 'Add Demo Passenger B', addDemoC: 'Add Demo Passenger C',
+        startAutoDemo: 'Start Automatic Demo', resetDemo: 'Reset Demo Ride',
+        driverDashboard: 'Driver Dashboard', driverRouteEditor: 'Create / Edit Ride & Stops',
+        selectVehicle: 'Vehicle', totalFareLabel: 'Total Ride Fare (₹)',
+        stopsAndDistances: 'Route Stops & Cumulative Distance (km)',
+        addStop: '+ Add Stop', saveRide: 'Save & Sync Ride', bookedPassengers: 'Booked Passengers',
+        colRider: 'Rider', colPickupDrop: 'Pickup → Drop', colSeats: 'Seats', colShare: 'Fare Share', colAction: 'Action',
+        mapTitle: 'Live Interactive Route Map', fitStops: 'Fit Stops', recenter: 'Recenter',
+        myLocShort: 'GPS', fullscreen: 'Fullscreen', exitFullscreen: 'Exit',
+        legStart: 'Start', legStop: 'Stop', legDest: 'Destination', legDriver: 'Driver',
+        legBoard: 'Boarding', legDrop: 'Drop',
+        routeTimeline: 'Route Timeline', neighboursTitle: 'Your Journey Neighbours',
+        neighboursSub: 'Calculated from actual overlapping stop indices and segments.',
+        aheadOfYou: 'Ahead of you', behindYou: 'Behind you', withYou: 'Travelling with you', inVehicle: 'In vehicle',
+        liveSeatCounter: 'Live Seat Availability', seatStatusAvail: '{n} Available', seatStatusFull: 'FULL',
+        bookYourSeat: 'Book Your Seat', otpRequiredTag: 'OTP Verified', chooseVehicle: 'Vehicle Type (Auto or Car)',
+        autoName: 'Auto', autoDesc: 'Max 3 passengers • Agile city ride',
+        carName: 'Car', carDesc: 'Max 4 passengers • Comfortable AC ride',
+        seatsMax: 'Max {n} seats', etaMins: 'ETA ~{n} min',
+        pickupAndDrop: 'Pickup & Destination', useMyLocation: 'Use My Current Location',
+        pickupLabel: 'Pickup Stop', dropLabel: 'Destination Stop',
+        customLocationLabel: 'Or Search / Add Custom Coimbatore Stop',
+        addCustomAs: 'Add Custom Location', setAsPickup: 'As Pickup', setAsDrop: 'As Drop',
+        partyMode: 'Riding Alone or With Friends?', solo: 'Solo (1)', withFriends: 'With Friends',
+        seatsRequired: 'Seats Required', whoIsRideFor: 'Who is this ride for?',
+        myself: 'Myself', someoneElse: 'Someone Else',
+        passengerNameLabel: 'Passenger Name', mobileLabel: 'Mobile Number (India)',
+        estSegmentFare: 'Estimated Segment Share', confirmBooking: 'Confirm Booking & Get OTP',
+        segTableTitle: 'Segment-Based Fare Breakdown',
+        segTableSub: 'Calculated using exact integer paise arithmetic with deterministic remainder allocation.',
+        exactTotalLabel: 'Exact Total: {amt}',
+        colSegment: 'Segment', colDistance: 'Distance', colSegFare: 'Fare',
+        colActiveRiders: 'Active Riders', colSplitPerRider: 'Fare Per Rider',
+        paxFareCardsTitle: 'Individual Passenger Fare Cards',
+        paxFareCardsSub: 'Demo UPI payment links — no real money is processed.',
+        demoPaymentBadge: 'Demo Payment Mode', payYourShare: 'Pay Your Share', paidBadge: 'Paid (Demo)',
+        unpaidBadge: 'Unpaid', removeBtn: 'Remove',
+        findRidesHeading: 'Available Shared Rides',
+        findRidesSub: 'Live rides synchronized across tabs with BroadcastChannel & localStorage.',
+        myBookingHeading: 'My Latest Booking & Payment', myTripsHeading: 'Trip Summary & History',
+        noBookingYet: 'No confirmed booking yet. Book a seat on the Home screen.',
+        sosNoticeTitle: 'Emergency-Services Notice',
+        sosNoticeBody: 'SOS prepares a shareable Google Maps message and user-initiated SMS links. It does not automatically dispatch police or send SMS without your confirmation. Dial 112 in India for emergencies.',
+        emergencyContactsTitle: '3 Emergency Contacts',
+        shareLiveLabel: 'Share Live Location With Emergency Contacts',
+        saveContacts: 'Save Emergency Contacts', sosCardTitle: 'Instant Location Alert',
+        sosCardSub: 'Captures GPS, generates Google Maps URL, copies message, and prepares SMS/Share options.',
+        triggerSos: 'Trigger SOS', sosModalTitle: 'Emergency SOS',
+        sosConfirmPrompt: 'Send your current location to your emergency contacts?',
+        cancelBtn: 'Cancel', confirmSosBtn: 'Confirm SOS', copyMsgBtn: 'Copy Message', openShareBtn: 'Share Sheet',
+        profileHeading: 'Rider Profile & Preferences', saveProfile: 'Save Profile',
+        demoOtpMode: 'DEMO OTP MODE — No SMS sent', otpHeading: 'Verify Your Ride',
+        otpSub: 'Enter the 6-digit verification code to confirm your booking.',
+        demoOtpCodeLabel: 'DEMO VERIFICATION CODE', verifyConfirmBtn: 'Verify & Confirm Booking',
+        resendOtp: 'Resend OTP', changeMobile: 'Change Mobile Number',
+        incorrectOtp: 'Incorrect OTP. Please try again.',
+        otpMaxAttempts: 'Maximum attempts reached. Please resend OTP.',
+        payModalTitle: 'Pay Your Share', upiDemoNote: 'DEMO UPI PAYMENT — Do not send real money unless a real merchant account is connected.',
+        markDemoPaid: 'Mark Paid (Demo)', openUpiLink: 'Open UPI App Link', copyUpi: 'Copy UPI URI',
+        errRideFull: 'Ride is full. No seats available.',
+        errSeatsExceeded: 'Only {left} seat(s) available for your group of {req}.',
+        errInvalidDrop: 'Destination stop must come after the pickup stop.',
+        errInvalidName: 'Please enter the passenger name.',
+        errInvalidPhone: 'Enter a valid 10-digit Indian mobile number starting with 6–9.',
+        errCustomEmpty: 'Type a stop name first.',
+        errMapTiles: 'Map tiles failed to load (offline or blocked). You can still use the route timeline and booking form.',
+        errGpsDenied: 'Location permission denied. Please choose your stop manually.',
+        notifJoinedTitle: 'New Co-Passenger Joined!',
+        notifJoinedBody: '{name} is joining at {stop}. Your fare changed from {prev} to {next}. You saved {saved}!',
+        notifBookingConfirmed: 'Booking confirmed for {name} ({pickup} → {drop}).',
+        notifDriverUpdated: 'Driver updated the route or fare. All shares recalculated.',
+        notifRemoved: '{name} left the ride. Remaining shares recalculated.',
+        weatherRecRain: 'Rain detected. A Car may provide a more comfortable journey than an Auto.',
+        weatherRecHot: 'Warm weather in Coimbatore. A Car with AC is recommended for extra comfort.',
+        weatherRecClear: 'Pleasant weather! Both Auto and Car are great choices for your route.',
+        weatherFallback: 'Fallback data (Open-Meteo unavailable)',
+        weatherLive: 'Live • Open-Meteo',
+        boardingCount: '{n} boarding', leavingCount: '{n} leaving',
+        noOverlapUpcoming: 'No upcoming boarding or dropping changes.',
+        msgAhead: 'Ahead of you', msgBehind: 'Behind you',
+        youLabel: 'YOU', openLabel: 'OPEN', fullLabel: 'FULL',
+        routeGeomRoad: 'Road route (OSRM)', routeGeomStop: 'Ordered stop line',
+        confirmGpsBtn: 'Confirm as Pickup', gpsDetected: 'Detected location',
+        savedSuccess: 'Saved successfully!', demoAutoDone: 'Automatic demo finished.',
+        demoAutoRunning: 'Auto demo running: adding B in 5s, C in 10s...',
+        cannotReduceStops: 'At least 2 stops are required.',
+        humidityLbl: 'Humidity', windLbl: 'Wind', updatedLbl: 'Updated',
+        totalFareLabelShort: 'Total Fare', yourShareLbl: 'Your Share', statusLbl: 'Status',
+        bookThisRide: 'Join This Ride',
+      },
+      ta: {
+        navHome: 'முகப்பு', navFind: 'பயணங்கள்', navBooking: 'என் முன்பதிவு', navTrips: 'பயண வரலாறு',
+        navSafety: 'பாதுகாப்பு', navProfile: 'சுயவிவரம்',
+        rolePassenger: 'பயணி', roleDriver: 'ஓட்டுநர்', sosBtn: 'SOS அவசரம்',
+        sosViewOptions: 'பகிர்வு விருப்பங்கள்', sosCancelMode: 'SOS ரத்து',
+        sosBannerActive: 'SOS செயல்பாட்டில் — இருப்பிடச் செய்தி தயாரிக்கப்பட்டுள்ளது. அவசரத்திற்கு 112 அழைக்கவும்.',
+        notifTitle: 'அறிவிப்புகள்', markAllRead: 'அனைத்தையும் படித்ததாக்கு', noNotifications: 'அறிவிப்புகள் இல்லை.',
+        heroTitle: 'ஒரு வழி. பல பயணிகள். நியாயமான கட்டணம்.',
+        heroSub: 'துல்லியமான பைசா கணக்கீட்டுடன் ஒரே ஆட்டோ அல்லது காரை பல நிறுத்தங்களில் பகிர்ந்து பயணியுங்கள்.',
+        totalSeats: 'மொத்த இருக்கைகள்', occupiedSeats: 'நிரம்பிய இருக்கைகள்', seatsLeft: 'மீதமுள்ள இருக்கைகள்',
+        currentPassengers: 'தற்போதைய பயணிகள்',
+        refresh: 'புதுப்பி', demoControls: 'டெமோ இயக்கம்',
+        addDemoB: 'டெமோ பயணி B சேர்', addDemoC: 'டெமோ பயணி C சேர்',
+        startAutoDemo: 'தானியங்கி டெமோ', resetDemo: 'டெமோ மீட்டமை',
+        driverDashboard: 'ஓட்டுநர் பலகை', driverRouteEditor: 'பயணமும் நிறுத்தங்களும் திருத்து',
+        selectVehicle: 'வாகனம்', totalFareLabel: 'மொத்த கட்டணம் (₹)',
+        stopsAndDistances: 'நிறுத்தங்கள் & தூரம் (கி.மீ)',
+        addStop: '+ நிறுத்தம் சேர்', saveRide: 'சேமி & ஒத்திசை', bookedPassengers: 'பதிவு செய்த பயணிகள்',
+        colRider: 'பயணி', colPickupDrop: 'ஏறுமிடம் → இறங்குமிடம்', colSeats: 'இருக்கை', colShare: 'கட்டணப் பங்கு', colAction: 'செயல்',
+        mapTitle: 'நேரலை வழித்தட வரைபடம்', fitStops: 'அனைத்து நிறுத்தங்கள்', recenter: 'மையப்படுத்து',
+        myLocShort: 'GPS', fullscreen: 'முழுத்திரை', exitFullscreen: 'வெளியேறு',
+        legStart: 'தொடக்கம்', legStop: 'நிறுத்தம்', legDest: 'இலக்கு', legDriver: 'ஓட்டுநர்',
+        legBoard: 'ஏறும் இடம்', legDrop: 'இறங்கும் இடம்',
+        routeTimeline: 'வழித்தட காலவரிசை', neighboursTitle: 'உங்கள் பயணத் தோழர்கள்',
+        neighboursSub: 'உண்மையான நிறுத்த இடைவெளி அடிப்படையில் கணக்கிடப்பட்டது.',
+        aheadOfYou: 'உங்களுக்கு முன்', behindYou: 'உங்களுக்குப் பின்', withYou: 'உங்களுடன் பயணம்', inVehicle: 'வாகனத்தில்',
+        liveSeatCounter: 'இருக்கை நிலவரம்', seatStatusAvail: '{n} காலி', seatStatusFull: 'நிரம்பியது',
+        bookYourSeat: 'இருக்கை முன்பதிவு', otpRequiredTag: 'OTP சரிபார்ப்பு', chooseVehicle: 'வாகன வகை (ஆட்டோ / கார்)',
+        autoName: 'ஆட்டோ', autoDesc: 'அதிகபட்சம் 3 பயணிகள் • நகரப் பயணம்',
+        carName: 'கார்', carDesc: 'அதிகபட்சம் 4 பயணிகள் • வசதியான AC',
+        seatsMax: 'அதிகபட்சம் {n} இருக்கை', etaMins: 'வருகை ~{n} நிமிடம்',
+        pickupAndDrop: 'புறப்படும் & சேரும் இடம்', useMyLocation: 'என் தற்போதைய இருப்பிடம்',
+        pickupLabel: 'ஏறும் நிறுத்தம்', dropLabel: 'இறங்கும் நிறுத்தம்',
+        customLocationLabel: 'புதிய கோயம்புத்தூர் நிறுத்தம் சேர்',
+        addCustomAs: 'புதிய இடம் சேர்', setAsPickup: 'ஏறுமிடமாக', setAsDrop: 'இறங்குமிடமாக',
+        partyMode: 'தனியாகவா அல்லது நண்பர்களுடனா?', solo: 'தனியாக (1)', withFriends: 'நண்பர்களுடன்',
+        seatsRequired: 'தேவையான இருக்கைகள்', whoIsRideFor: 'யாருக்கான பயணம்?',
+        myself: 'எனக்கு', someoneElse: 'மற்றவருக்கு',
+        passengerNameLabel: 'பயணி பெயர்', mobileLabel: 'கைபேசி எண் (இந்தியா)',
+        estSegmentFare: 'மதிப்பிடப்பட்ட பங்கு', confirmBooking: 'முன்பதிவு & OTP பெறுக',
+        segTableTitle: 'பகுதி வாரியான கட்டணப் பிரிப்பு',
+        segTableSub: 'மீதம் பிழையில்லாமல் பைசா அளவில் துல்லியமாக கணக்கிடப்படுகிறது.',
+        exactTotalLabel: 'துல்லிய மொத்தம்: {amt}',
+        colSegment: 'பகுதி', colDistance: 'தூரம்', colSegFare: 'கட்டணம்',
+        colActiveRiders: 'பயணிகள்', colSplitPerRider: 'ஒருவருக்கு',
+        paxFareCardsTitle: 'தனிப்பட்ட பயணக் கட்டண அட்டைகள்',
+        paxFareCardsSub: 'டெமோ UPI இணைப்புகள் — உண்மையான பணம் வசூலிக்கப்படாது.',
+        demoPaymentBadge: 'டெமோ கட்டண முறை', payYourShare: 'பங்கு செலுத்து', paidBadge: 'செலுத்தப்பட்டது',
+        unpaidBadge: 'நிலுவை', removeBtn: 'நீக்கு',
+        findRidesHeading: 'கிடைக்கும் கூட்டுப் பயணங்கள்',
+        findRidesSub: 'உலாவியின் பிற தாவல்களுடன் உடனடியாக ஒத்திசைக்கப்படுகிறது.',
+        myBookingHeading: 'என் சமீபத்திய முன்பதிவு', myTripsHeading: 'பயணச் சுருக்கம்',
+        noBookingYet: 'இன்னும் உறுதிசெய்யப்பட்ட முன்பதிவு இல்லை.',
+        sosNoticeTitle: 'அவசர சேவை அறிவிப்பு',
+        sosNoticeBody: 'SOS உங்கள் Google Maps இருப்பிட இணைப்பைப் பகிர்வுக்காக தயாரிக்கிறது. காவல்துறைக்கு தானாகத் தகவல் அனுப்பாது. அவசரத்திற்கு 112 அழைக்கவும்.',
+        emergencyContactsTitle: '3 அவசரத் தொடர்புகள்',
+        shareLiveLabel: 'அவசரத் தொடர்புகளுடன் நேரலை இருப்பிடம் பகிர்',
+        saveContacts: 'தொடர்புகளை சேமி', sosCardTitle: 'உடனடி இருப்பிட எச்சரிக்கை',
+        sosCardSub: 'GPS பெற்று Google Maps இணைப்பையும் SMS இணைப்புகளையும் தயாரிக்கிறது.',
+        triggerSos: 'SOS இயக்கு', sosModalTitle: 'SOS அவசரம்',
+        sosConfirmPrompt: 'உங்கள் தற்போதைய இருப்பிடத்தை அவசரத் தொடர்புகளுக்கு பகிரவா?',
+        cancelBtn: 'ரத்து', confirmSosBtn: 'SOS உறுதி செய்', copyMsgBtn: 'செய்தியை நகலெடு', openShareBtn: 'பகிர்',
+        profileHeading: 'பயணி சுயவிவரம்', saveProfile: 'சுயவிவரம் சேமி',
+        demoOtpMode: 'டெமோ OTP முறை — SMS அனுப்பப்படாது', otpHeading: 'உங்கள் பயணத்தை சரிபார்க்கவும்',
+        otpSub: 'முன்பதிவை உறுதிப்படுத்த 6 இலக்க குறியீட்டை உள்ளிடவும்.',
+        demoOtpCodeLabel: 'டெமோ சரிபார்ப்பு குறியீடு', verifyConfirmBtn: 'சரிபார்த்து உறுதி செய்',
+        resendOtp: 'மீண்டும் அனுப்பு', changeMobile: 'எண்ணை மாற்று',
+        incorrectOtp: 'தவறான OTP. மீண்டும் முயற்சிக்கவும்.',
+        otpMaxAttempts: 'அதிகபட்ச முயற்சிகள் முடிந்துவிட்டன. மீண்டும் OTP பெறுக.',
+        payModalTitle: 'உங்கள் பங்கை செலுத்துங்கள்', upiDemoNote: 'டெமோ UPI கட்டணம் — உண்மையான பணம் அனுப்ப வேண்டாம்.',
+        markDemoPaid: 'செலுத்தப்பட்டதாகக் குறி (டெமோ)', openUpiLink: 'UPI இணைப்பு', copyUpi: 'UPI நகலெடு',
+        errRideFull: 'பயணம் நிரம்பிவிட்டது. காலி இருக்கைகள் இல்லை.',
+        errSeatsExceeded: 'உங்கள் குழுவிற்கு ({req}) {left} இருக்கை மட்டுமே உள்ளது.',
+        errInvalidDrop: 'இறங்கும் நிறுத்தம் ஏறும் நிறுத்தத்திற்குப் பிறகு இருக்க வேண்டும்.',
+        errInvalidName: 'பயணியின் பெயரை உள்ளிடவும்.',
+        errInvalidPhone: '6–9 இல் தொடங்கும் 10 இலக்க இந்திய கைபேசி எண்ணை உள்ளிடவும்.',
+        errCustomEmpty: 'முதலில் நிறுத்தத்தின் பெயரை தட்டச்சு செய்க.',
+        errMapTiles: 'வரைபட படங்கள் ஏற்றப்படவில்லை. வழித்தட காலவரிசை மற்றும் படிவத்தை தொடர்ந்து பயன்படுத்தலாம்.',
+        errGpsDenied: 'இருப்பிட அனுமதி மறுக்கப்பட்டது. கைமுறையாகத் தேர்ந்தெடுக்கவும்.',
+        notifJoinedTitle: 'புதிய சக பயணி இணைந்தார்!',
+        notifJoinedBody: '{name} {stop} இல் இணைகிறார். உங்கள் கட்டணம் {prev} லிருந்து {next} ஆக குறைந்தது. சேமிப்பு: {saved}!',
+        notifBookingConfirmed: '{name} ({pickup} → {drop}) முன்பதிவு உறுதியானது.',
+        notifDriverUpdated: 'ஓட்டுநர் வழித்தடம்/கட்டணத்தை மாற்றினார். பங்குகள் புதுப்பிக்கப்பட்டன.',
+        notifRemoved: '{name} வெளியேறினார். கட்டணங்கள் மீண்டும் கணக்கிடப்பட்டன.',
+        weatherRecRain: 'மழை உள்ளது. ஆட்டோவை விட கார் வசதியாக இருக்கும்.',
+        weatherRecHot: 'வெயில் அதிகம். AC கார் மிகவும் வசதியானது.',
+        weatherRecClear: 'இனிமையான வானிலை! ஆட்டோ மற்றும் கார் இரண்டும் சிறப்பானவை.',
+        weatherFallback: 'காப்புத் தரவு (Open-Meteo கிடைக்கவில்லை)',
+        weatherLive: 'நேரலை • Open-Meteo',
+        boardingCount: '{n} ஏறுகிறார்', leavingCount: '{n} இறங்குகிறார்',
+        noOverlapUpcoming: 'அடுத்த நிறுத்தங்களில் மாற்றம் இல்லை.',
+        msgAhead: 'உங்களுக்கு முன்', msgBehind: 'உங்களுக்குப் பின்',
+        youLabel: 'நீங்கள்', openLabel: 'திறந்துள்ளது', fullLabel: 'நிரம்பியது',
+        routeGeomRoad: 'சாலை வழி (OSRM)', routeGeomStop: 'நிறுத்த வரிசை',
+        confirmGpsBtn: 'ஏறுமிடமாக உறுதி', gpsDetected: 'கண்டறியப்பட்ட இடம்',
+        savedSuccess: 'வெற்றிகரமாக சேமிக்கப்பட்டது!', demoAutoDone: 'தானியங்கி டெமோ முடிந்தது.',
+        demoAutoRunning: 'தானியங்கி டெமோ: 5 வி. B, 10 வி. C சேரும்...',
+        cannotReduceStops: 'குறைந்தது 2 நிறுத்தங்கள் அவசியம்.',
+        humidityLbl: 'ஈரப்பதம்', windLbl: 'காற்று', updatedLbl: 'புதுப்பிப்பு',
+        totalFareLabelShort: 'மொத்த கட்டணம்', yourShareLbl: 'உங்கள் பங்கு', statusLbl: 'நிலை',
+        bookThisRide: 'இந்தப் பயணத்தில் சேர்',
+      },
+      hi: {
+        navHome: 'होम', navFind: 'राइड खोजें', navBooking: 'मेरी बुकिंग', navTrips: 'मेरी यात्राएं',
+        navSafety: 'सुरक्षा', navProfile: 'प्रोफ़ाइल',
+        rolePassenger: 'यात्री', roleDriver: 'ड्राइवर', sosBtn: 'SOS आपातकाल',
+        sosViewOptions: 'शेयर विकल्प', sosCancelMode: 'SOS रद्द करें',
+        sosBannerActive: 'SOS सक्रिय — लोकेशन संदेश तैयार है। आपातकाल में 112 डायल करें।',
+        notifTitle: 'सूचनाएं', markAllRead: 'सभी पढ़ी हुई', noNotifications: 'अभी कोई सूचना नहीं है।',
+        heroTitle: 'एक रास्ता। कई यात्री। न्यायसंगत किराया।',
+        heroSub: 'सटीक पैसे गणना के साथ अलग-अलग स्टॉप पर एक ही ऑटो या कार साझा करें।',
+        totalSeats: 'कुल सीटें', occupiedSeats: 'भरी हुई सीटें', seatsLeft: 'खाली सीटें',
+        currentPassengers: 'वर्तमान यात्री',
+        refresh: 'रिफ्रेश', demoControls: 'डेमो सिमुलेशन',
+        addDemoB: 'डेमो यात्री B जोड़ें', addDemoC: 'डेमो यात्री C जोड़ें',
+        startAutoDemo: 'ऑटो डेमो शुरू करें', resetDemo: 'डेमो रीसेट करें',
+        driverDashboard: 'ड्राइवर डैशबोर्ड', driverRouteEditor: 'राइड व स्टॉप संपादित करें',
+        selectVehicle: 'वाहन', totalFareLabel: 'कुल किराया (₹)',
+        stopsAndDistances: 'रूट स्टॉप व दूरी (किमी)',
+        addStop: '+ स्टॉप जोड़ें', saveRide: 'सेव और सिंक', bookedPassengers: 'बुक किए गए यात्री',
+        colRider: 'यात्री', colPickupDrop: 'पिकअप → ड्रॉप', colSeats: 'सीटें', colShare: 'किराया हिस्सा', colAction: 'कार्रवाई',
+        mapTitle: 'लाइव इंटरैक्टिव रूट मैप', fitStops: 'सभी स्टॉप', recenter: 'रीसेंटर',
+        myLocShort: 'GPS', fullscreen: 'फुलस्क्रीन', exitFullscreen: 'बाहर',
+        legStart: 'शुरुआत', legStop: 'स्टॉप', legDest: 'गंतव्य', legDriver: 'ड्राइवर',
+        legBoard: 'बोर्डिंग', legDrop: 'ड्रॉप',
+        routeTimeline: 'रूट टाइमलाइन', neighboursTitle: 'आपके सह-यात्री',
+        neighboursSub: 'वास्तविक स्टॉप इंडेक्स और ओवरलैपिंग सेगमेंट के आधार पर।',
+        aheadOfYou: 'आपसे आगे', behindYou: 'आपसे पीछे', withYou: 'आपके साथ सफ़र', inVehicle: 'वाहन में',
+        liveSeatCounter: 'लाइव सीट उपलब्धता', seatStatusAvail: '{n} उपलब्ध', seatStatusFull: 'फुल',
+        bookYourSeat: 'सीट बुक करें', otpRequiredTag: 'OTP सत्यापित', chooseVehicle: 'वाहन प्रकार (ऑटो या कार)',
+        autoName: 'ऑटो', autoDesc: 'अधिकतम 3 यात्री • किफ़ायती सिटी राइड',
+        carName: 'कार', carDesc: 'अधिकतम 4 यात्री • आरामदायक AC राइड',
+        seatsMax: 'अधिकतम {n} सीटें', etaMins: 'पहुँच ~{n} मिनट',
+        pickupAndDrop: 'पिकअप और गंतव्य', useMyLocation: 'मेरी वर्तमान लोकेशन उपयोग करें',
+        pickupLabel: 'पिकअप स्टॉप', dropLabel: 'गंतव्य स्टॉप',
+        customLocationLabel: 'या नया कोयंबटूर स्टॉप जोड़ें',
+        addCustomAs: 'कस्टम लोकेशन जोड़ें', setAsPickup: 'पिकअप में', setAsDrop: 'ड्रॉप में',
+        partyMode: 'अकेले या दोस्तों के साथ?', solo: 'अकेले (1)', withFriends: 'दोस्तों के साथ',
+        seatsRequired: 'आवश्यक सीटें', whoIsRideFor: 'यह राइड किसके लिए है?',
+        myself: 'मेरे लिए', someoneElse: 'किसी और के लिए',
+        passengerNameLabel: 'यात्री का नाम', mobileLabel: 'मोबाइल नंबर (भारत)',
+        estSegmentFare: 'अनुमानित हिस्सा', confirmBooking: 'बुकिंग व OTP प्राप्त करें',
+        segTableTitle: 'सेगमेंट-आधारित किराया विभाजन',
+        segTableSub: 'सटीक पैसे गणित और रिमाइंडर आवंटन से कुल योग हमेशा सटीक रहता है।',
+        exactTotalLabel: 'सटीक कुल: {amt}',
+        colSegment: 'सेगमेंट', colDistance: 'दूरी', colSegFare: 'किराया',
+        colActiveRiders: 'सक्रिय यात्री', colSplitPerRider: 'प्रति यात्री',
+        paxFareCardsTitle: 'व्यक्तिगत यात्री किराया कार्ड',
+        paxFareCardsSub: 'डेमो UPI लिंक — कोई असली भुगतान नहीं होता।',
+        demoPaymentBadge: 'डेमो भुगतान मोड', payYourShare: 'अपना हिस्सा दें', paidBadge: 'भुगतान किया',
+        unpaidBadge: 'बाकी', removeBtn: 'हटाएं',
+        findRidesHeading: 'उपलब्ध साझा राइड',
+        findRidesSub: 'BroadcastChannel व localStorage से अन्य टैब के साथ तुरंत सिंक।',
+        myBookingHeading: 'मेरी नवीनतम बुकिंग', myTripsHeading: 'यात्रा सारांश व इतिहास',
+        noBookingYet: 'अभी कोई पुष्ट बुकिंग नहीं है।',
+        sosNoticeTitle: 'आपातकालीन सेवा सूचना',
+        sosNoticeBody: 'SOS केवल Google Maps लोकेशन संदेश और SMS लिंक तैयार करता है। पुलिस को स्वतः सूचना नहीं भेजता। आपातकाल में 112 डायल करें।',
+        emergencyContactsTitle: '3 आपातकालीन संपर्क',
+        shareLiveLabel: 'आपातकालीन संपर्कों के साथ लाइव लोकेशन शेयर करें',
+        saveContacts: 'संपर्क सेव करें', sosCardTitle: 'त्वरित लोकेशन अलर्ट',
+        sosCardSub: 'GPS लेकर Google Maps लिंक और SMS लिंक तैयार करता है।',
+        triggerSos: 'SOS सक्रिय करें', sosModalTitle: 'SOS आपातकाल',
+        sosConfirmPrompt: 'क्या आप अपनी वर्तमान लोकेशन आपातकालीन संपर्कों को शेयर करना चाहते हैं?',
+        cancelBtn: 'रद्द करें', confirmSosBtn: 'SOS की पुष्टि करें', copyMsgBtn: 'संदेश कॉपी करें', openShareBtn: 'शेयर शीट',
+        profileHeading: 'यात्री प्रोफ़ाइल व पसंद', saveProfile: 'प्रोफ़ाइल सेव करें',
+        demoOtpMode: 'डेमो OTP मोड — SMS नहीं भेजा गया', otpHeading: 'अपनी राइड सत्यापित करें',
+        otpSub: 'बुकिंग की पुष्टि के लिए 6-अंकीय कोड दर्ज करें।',
+        demoOtpCodeLabel: 'डेमो सत्यापन कोड', verifyConfirmBtn: 'सत्यापित करें और बुक करें',
+        resendOtp: 'OTP पुनः भेजें', changeMobile: 'मोबाइल नंबर बदलें',
+        incorrectOtp: 'गलत OTP। कृपया पुनः प्रयास करें।',
+        otpMaxAttempts: 'अधिकतम प्रयास पूरे हो गए। नया OTP भेजें।',
+        payModalTitle: 'अपना हिस्सा भुगतान करें', upiDemoNote: 'डेमो UPI भुगतान — असली पैसे न भेजें।',
+        markDemoPaid: 'भुगतान चिह्नित करें (डेमो)', openUpiLink: 'UPI ऐप लिंक', copyUpi: 'UPI कॉपी करें',
+        errRideFull: 'राइड फुल है। कोई सीट उपलब्ध नहीं है।',
+        errSeatsExceeded: 'आपके समूह ({req}) के लिए केवल {left} सीट उपलब्ध है।',
+        errInvalidDrop: 'गंतव्य स्टॉप पिकअप स्टॉप के बाद होना चाहिए।',
+        errInvalidName: 'कृपया यात्री का नाम दर्ज करें।',
+        errInvalidPhone: '6–9 से शुरू होने वाला 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें।',
+        errCustomEmpty: 'पहले स्टॉप का नाम लिखें।',
+        errMapTiles: 'मैप टाइल्स लोड नहीं हो सकीं। आप रूट टाइमलाइन और बुकिंग फॉर्म उपयोग कर सकते हैं।',
+        errGpsDenied: 'लोकेशन अनुमति अस्वीकृत। कृपया मैन्युअल चुनें।',
+        notifJoinedTitle: 'नया सह-यात्री शामिल हुआ!',
+        notifJoinedBody: '{name} {stop} पर शामिल हो रहे हैं। आपका किराया {prev} से {next} हो गया। बचत: {saved}!',
+        notifBookingConfirmed: '{name} ({pickup} → {drop}) की बुकिंग पक्की हुई।',
+        notifDriverUpdated: 'ड्राइवर ने रूट/किराया अपडेट किया। सभी हिस्से फिर से गणना किए गए।',
+        notifRemoved: '{name} राइड से हट गए। किराया फिर से गणना किया गया।',
+        weatherRecRain: 'बारिश हो रही है। ऑटो की बजाय कार अधिक आरामदायक रहेगी।',
+        weatherRecHot: 'गर्म मौसम है। AC कार अधिक आरामदायक है।',
+        weatherRecClear: 'सुहावना मौसम! ऑटो और कार दोनों उपयुक्त हैं।',
+        weatherFallback: 'फ़ॉलबैक डेटा (Open-Meteo अनुपलब्ध)',
+        weatherLive: 'लाइव • Open-Meteo',
+        boardingCount: '{n} चढ़ रहे हैं', leavingCount: '{n} उतर रहे हैं',
+        noOverlapUpcoming: 'आगे कोई बोर्डिंग या ड्रॉप नहीं है।',
+        msgAhead: 'आपसे आगे', msgBehind: 'आपसे पीछे',
+        youLabel: 'आप', openLabel: 'खुला है', fullLabel: 'फुल',
+        routeGeomRoad: 'सड़क मार्ग (OSRM)', routeGeomStop: 'स्टॉप क्रम रेखा',
+        confirmGpsBtn: 'पिकअप के रूप में पुष्टि करें', gpsDetected: 'पहचानी गई लोकेशन',
+        savedSuccess: 'सफलतापूर्वक सेव किया गया!', demoAutoDone: 'ऑटो डेमो पूरा हुआ।',
+        demoAutoRunning: 'ऑटो डेमो: 5 सेकंड में B, 10 सेकंड में C...',
+        cannotReduceStops: 'कम से कम 2 स्टॉप आवश्यक हैं।',
+        humidityLbl: 'नमी', windLbl: 'हवा', updatedLbl: 'अपडेट',
+        totalFareLabelShort: 'कुल किराया', yourShareLbl: 'आपका हिस्सा', statusLbl: 'स्थिति',
+        bookThisRide: 'इस राइड में जुड़ें',
+      },
+    };
+
+    function t(key, params) {
+      const lang = state?.language || 'en';
+      let str = (translations[lang] && translations[lang][key]) || translations.en[key] || key;
+      if (params) {
+        Object.keys(params).forEach((k) => {
+          str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), String(params[k]));
+        });
+      }
+      return str;
+    }
+
+    /* ==================== EXACT SEGMENT FARE ALGORITHM ==================== */
+    /**
+     * Exact integer-paise proportional segment fare splitter.
+     * Guarantees sum of final passenger totals === covered total fare in paise.
+     *
+     * Example (8 km, ₹400, A->Dest, B->Dest, C->Dest):
+     *   Seg 1 (3km, ₹150.00): 1 rider (A) -> A=15000
+     *   Seg 2 (3km, ₹150.00): 2 riders (A,B) -> A=7500, B=7500
+     *   Seg 3 (2km, ₹100.00): 3 riders (A,B,C) -> floor=3333, rem=1 -> A=3333, B=3333, C=3334
+     *   Totals: A=₹258.33, B=₹108.33, C=₹33.34  (Exact sum = ₹400.00)
+     */
+    function calculateSegmentFares(totalDistanceKm, totalFare, stops, riders) {
+      const totalFarePaise = Math.max(0, Math.round(Number(totalFare) * 100));
+      const numSegs = Math.max(0, stops.length - 1);
+      if (numSegs === 0) {
+        return { segments: [], riderShares: {}, totalFarePaise, coveredPaise: 0, uncoveredPaise: totalFarePaise, sumCheckPaise: 0 };
+      }
+
+      // Raw segment distances from cumulative km
+      const rawSegDists = [];
+      let sumDists = 0;
+      for (let i = 0; i < numSegs; i++) {
+        const d = Math.max(0.01, Number(stops[i + 1].km) - Number(stops[i].km));
+        rawSegDists.push(d);
+        sumDists += d;
+      }
+      const denomDist = sumDists > 0 ? sumDists : (Number(totalDistanceKm) || numSegs);
+
+      // Allocate integer paise per segment with largest-remainder rule
+      const segAlloc = rawSegDists.map((d, i) => {
+        const exact = (totalFarePaise * d) / denomDist;
+        const fl = Math.floor(exact);
+        return { i, fl, frac: exact - fl };
+      });
+      let remSegPaise = totalFarePaise - segAlloc.reduce((a, x) => a + x.fl, 0);
+      const orderByFrac = [...segAlloc].sort((a, b) => b.frac - a.frac || b.i - a.i);
+      for (let k = 0; k < remSegPaise; k++) orderByFrac[k % orderByFrac.length].fl += 1;
+
+      const riderShares = {};
+      riders.forEach((r) => {
+        riderShares[r.id] = { id: r.id, name: r.name, seats: r.seats || 1, pickupIdx: r.pickupIdx, dropIdx: r.dropIdx, paise: 0, parts: [] };
+      });
+
+      const segments = [];
+      let coveredPaise = 0;
+      let uncoveredPaise = 0;
+
+      for (let i = 0; i < numSegs; i++) {
+        const segPaise = segAlloc[i].fl;
+        const active = riders
+          .filter((r) => r.pickupIdx <= i && r.dropIdx > i)
+          .sort((a, b) => a.pickupIdx - b.pickupIdx || (a.order || 0) - (b.order || 0));
+
+        const totalSeatsActive = active.reduce((acc, r) => acc + (r.seats || 1), 0);
+        const contributions = [];
+
+        if (totalSeatsActive > 0) {
+          coveredPaise += segPaise;
+          // Per-seat deterministic split; remainder goes to the last active seats/riders
+          const basePerSeat = Math.floor(segPaise / totalSeatsActive);
+          let rem = segPaise - basePerSeat * totalSeatsActive;
+
+          // Distribute extra +1 paise starting from the last active rider backwards
+          const extras = new Array(active.length).fill(0);
+          for (let idx = active.length - 1; idx >= 0 && rem > 0; idx--) {
+            const seatCap = active[idx].seats || 1;
+            const give = Math.min(seatCap, rem);
+            extras[idx] = give;
+            rem -= give;
+          }
+
+          active.forEach((r, idx) => {
+            const sCount = r.seats || 1;
+            const sharePaise = basePerSeat * sCount + extras[idx];
+            riderShares[r.id].paise += sharePaise;
+            riderShares[r.id].parts.push({ segIdx: i, from: stops[i].name, to: stops[i + 1].name, segPaise, totalSeatsActive, sharePaise });
+            contributions.push({ riderId: r.id, name: r.name, seats: sCount, sharePaise });
+          });
+
+          segments.push({
+            index: i,
+            fromName: stops[i].name,
+            toName: stops[i + 1].name,
+            distanceKm: Number(rawSegDists[i].toFixed(2)),
+            costPaise: segPaise,
+            activeRiders: active.length,
+            activeSeats: totalSeatsActive,
+            perSeatDisplayPaise: Math.floor(segPaise / totalSeatsActive),
+            contributions,
+          });
+        } else {
+          uncoveredPaise += segPaise;
+          segments.push({
+            index: i,
+            fromName: stops[i].name,
+            toName: stops[i + 1].name,
+            distanceKm: Number(rawSegDists[i].toFixed(2)),
+            costPaise: segPaise,
+            activeRiders: 0,
+            activeSeats: 0,
+            perSeatDisplayPaise: 0,
+            contributions: [],
+          });
+        }
+      }
+
+      // If any segment is uncovered while riders exist, allocate uncovered paise deterministically
+      if (uncoveredPaise > 0 && riders.length > 0) {
+        const totalSeatDist = riders.reduce((acc, r) => acc + Math.max(1, r.dropIdx - r.pickupIdx) * (r.seats || 1), 0);
+        const baseUnit = Math.floor(uncoveredPaise / totalSeatDist);
+        let remU = uncoveredPaise - baseUnit * totalSeatDist;
+        riders.forEach((r, idx) => {
+          const w = Math.max(1, r.dropIdx - r.pickupIdx) * (r.seats || 1);
+          const extra = idx === riders.length - 1 ? remU : 0;
+          riderShares[r.id].paise += baseUnit * w + extra;
+        });
+        coveredPaise += uncoveredPaise;
+        uncoveredPaise = 0;
+      }
+
+      const sumCheckPaise = Object.values(riderShares).reduce((a, r) => a + r.paise, 0);
+      return { segments, riderShares, totalFarePaise, coveredPaise, uncoveredPaise, sumCheckPaise };
+    }
+
+    /* ==================== JOURNEY NEIGHBOURS ALGORITHM ==================== */
+    function computeJourneyNeighbours(targetPickup, targetDrop, riders, targetId, stops) {
+      let ahead = 0, behind = 0, overlapping = 0;
+      const details = [];
+
+      const others = riders.filter((r) => r.id !== targetId);
+      others.forEach((r) => {
+        const overlaps = Math.max(targetPickup, r.pickupIdx) < Math.min(targetDrop, r.dropIdx);
+        if (!overlaps) return;
+        overlapping += 1;
+        let rel = 'same';
+        if (r.pickupIdx > targetPickup) { ahead += 1; rel = 'ahead'; }
+        else if (r.pickupIdx < targetPickup) { behind += 1; rel = 'behind'; }
+        details.push({ name: firstNameOnly(r.name), pickupIdx: r.pickupIdx, dropIdx: r.dropIdx, rel });
+      });
+
+      const upcoming = [];
+      for (let sIdx = targetPickup + 1; sIdx <= targetDrop && sIdx < stops.length; sIdx++) {
+        const bCount = others.filter((r) => r.pickupIdx === sIdx).reduce((a, r) => a + (r.seats || 1), 0);
+        const lCount = others.filter((r) => r.dropIdx === sIdx).reduce((a, r) => a + (r.seats || 1), 0);
+        if (bCount > 0 || lCount > 0) upcoming.push({ stopName: stops[sIdx].name, boarding: bCount, leaving: lCount });
+      }
+
+      return { ahead, behind, overlapping, totalInVehicle: riders.length, details, upcoming };
+    }
+
+    /* ==================== DEFAULT DEMO STATE ==================== */
+    function createDefaultState() {
+      return {
+        version: 1,
+        language: 'en',
+        role: 'passenger',
+        profile: { name: 'Ananya', phone: '9840123456' },
+        ride: {
+          id: 'ride_demo_001',
+          vehicleType: 'auto',
+          capacity: 3,
+          totalFare: 400,
+          stops: [
+            { id: 'stop_a', name: 'Stop A (Gandhipuram)', km: 0, lat: 11.0183, lng: 76.9685 },
+            { id: 'stop_b', name: 'Stop B (RS Puram)', km: 3, lat: 11.0086, lng: 76.9510 },
+            { id: 'stop_c', name: 'Stop C (Peelamedu)', km: 6, lat: 11.0285, lng: 77.0029 },
+            { id: 'stop_d', name: 'Destination (Hopes College)', km: 8, lat: 11.0280, lng: 77.0220 },
+          ],
+          riders: [
+            { id: 'rider_a', name: 'Passenger A', phone: '9840123456', bookingFor: 'self', pickupIdx: 0, dropIdx: 3, seats: 1, status: 'CONFIRMED', paid: false, order: 1, bookedAt: Date.now() },
+          ],
+          driverLoc: { lat: 11.0183, lng: 76.9685 },
+        },
+        pendingBooking: null,
+        lastBookingId: 'rider_a',
+        trips: [],
+        notifications: [],
+        processedEvents: [],
+        emergencyContacts: [
+          { name: 'Karthik', phone: '9840111222' },
+          { name: 'Meera', phone: '9840111333' },
+          { name: 'Divya', phone: '9840111444' },
+        ],
+        shareLiveLocation: true,
+        weather: null,
+      };
+    }
+
+    /* ==================== PERSISTENCE + CROSS-TAB SYNC ==================== */
+    const bus = new EventTarget();
+    let bc = null;
+    try { bc = new BroadcastChannel(CHANNEL_NAME); } catch (_) { bc = null; }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.ride || !Array.isArray(parsed.ride.stops) || parsed.ride.stops.length < 2) {
+          return createDefaultState();
+        }
+        return { ...createDefaultState(), ...parsed };
+      } catch (_) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeTab = 'home';
+    let selectedPickupIdx = 0;
+    let selectedDropIdx = state.ride.stops.length - 1;
+    let selectedSeatsReq = 1;
+    let partyWithFriends = false;
+    let bookingForMode = 'self';
+    let neighbourFocusId = 'rider_a';
+    let pendingGpsCandidate = null;
+    let autoDemoTimers = [];
+    let otpResendTimer = null;
+    let otpCooldownLeft = 0;
+    let sosState = { active: false, mapsUrl: '', msg: '' };
+
+    function saveState(broadcastEvent) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      bus.dispatchEvent(new CustomEvent('yaatri:state', { detail: broadcastEvent || null }));
+      if (bc && broadcastEvent) {
+        try { bc.postMessage({ type: 'SYNC_STATE', eventId: broadcastEvent.eventId, state }); } catch (_) {}
+      }
+    }
+
+    function markEventProcessed(eventId) {
+      if (!eventId) return true;
+      if (state.processedEvents.includes(eventId)) return false;
+      state.processedEvents.push(eventId);
+      if (state.processedEvents.length > 80) state.processedEvents = state.processedEvents.slice(-80);
+      return true;
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        if (!ev.data || ev.data.type !== 'SYNC_STATE') return;
+        if (ev.data.eventId && state.processedEvents.includes(ev.data.eventId)) return;
+        state = ev.data.state;
+        ensureValidSelectionIndices();
+        renderAll();
+        updateMap();
+        if (ev.data.state.notifications?.[0]) {
+          showToast(renderNotifText(ev.data.state.notifications[0]).body, 'orange');
+        }
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key !== STORAGE_KEY || !ev.newValue) return;
+      try {
+        const incoming = JSON.parse(ev.newValue);
+        if (incoming && incoming.ride) {
+          state = incoming;
+          ensureValidSelectionIndices();
+          renderAll();
+          updateMap();
+        }
+      } catch (_) {}
+    });
+
+    bus.addEventListener('yaatri:state', () => {
+      ensureValidSelectionIndices();
+      renderAll();
+      updateMap();
+    });
+
+    function ensureValidSelectionIndices() {
+      const maxIdx = Math.max(1, state.ride.stops.length - 1);
+      if (selectedPickupIdx >= maxIdx) selectedPickupIdx = 0;
+      if (selectedDropIdx > maxIdx || selectedDropIdx <= selectedPickupIdx) selectedDropIdx = maxIdx;
+      if (!state.ride.riders.some((r) => r.id === neighbourFocusId)) {
+        neighbourFocusId = state.ride.riders[0]?.id || 'preview';
+      }
+    }
+
+    function totalOccupiedSeats() {
+      return state.ride.riders.reduce((acc, r) => acc + (r.seats || 1), 0);
+    }
+    function totalKm() {
+      const s = state.ride.stops;
+      return Math.max(0.1, Number(s[s.length - 1].km) - Number(s[0].km));
+    }
+
+    function addNotification(keyTitle, keyBody, params, eventId) {
+      if (!markEventProcessed(eventId)) return;
+      state.notifications.unshift({ id: uid('n'), eventId, keyTitle, keyBody, params: params || {}, read: false, at: Date.now() });
+      state.notifications = state.notifications.slice(0, 30);
+    }
+
+    function renderNotifText(n) {
+      return { title: t(n.keyTitle, n.params), body: t(n.keyBody, n.params) };
+    }
+
+    function showToast(msg, tone) {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast ' + (tone || '');
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 4800);
+    }
+
+    /* ==================== CORE BOOKING COMMIT (ATOMIC) ==================== */
+    function commitConfirmedRider(payload, eventId) {
+      const occBefore = totalOccupiedSeats();
+      const leftBefore = state.ride.capacity - occBefore;
+      if (leftBefore <= 0) return { ok: false, error: t('errRideFull') };
+      if (payload.seats > leftBefore) return { ok: false, error: t('errSeatsExceeded', { req: payload.seats, left: leftBefore }) };
+      if (payload.dropIdx <= payload.pickupIdx) return { ok: false, error: t('errInvalidDrop') };
+
+      const prevCalc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+      const newRider = {
+        id: payload.id || uid('rider'),
+        name: payload.name,
+        phone: payload.phone,
+        bookingFor: payload.bookingFor || 'self',
+        pickupIdx: payload.pickupIdx,
+        dropIdx: payload.dropIdx,
+        seats: payload.seats,
+        status: 'CONFIRMED',
+        paid: false,
+        order: state.ride.riders.length + 1,
+        bookedAt: Date.now(),
+      };
+      state.ride.riders.push(newRider);
+      const nextCalc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+
+      // Move driver pin to latest joining pickup stop for clarity
+      const joinStop = state.ride.stops[newRider.pickupIdx];
+      state.ride.driverLoc = { lat: joinStop.lat, lng: joinStop.lng };
+
+      state.lastBookingId = newRider.id;
+      neighbourFocusId = state.ride.riders[0]?.id || newRider.id;
+      state.trips.unshift({
+        id: uid('trip'),
+        riderName: newRider.name,
+        from: state.ride.stops[newRider.pickupIdx].name,
+        to: state.ride.stops[newRider.dropIdx].name,
+        seats: newRider.seats,
+        farePaise: nextCalc.riderShares[newRider.id].paise,
+        at: Date.now(),
+      });
+
+      // Notify existing riders of fare drop
+      const firstExisting = state.ride.riders[0];
+      if (firstExisting && firstExisting.id !== newRider.id && prevCalc.riderShares[firstExisting.id]) {
+        const prevP = prevCalc.riderShares[firstExisting.id].paise;
+        const nextP = nextCalc.riderShares[firstExisting.id].paise;
+        const savedP = Math.max(0, prevP - nextP);
+        const params = {
+          name: newRider.name,
+          stop: joinStop.name,
+          prev: fmtRs(prevP),
+          next: fmtRs(nextP),
+          saved: fmtRs(savedP),
+        };
+        addNotification('notifJoinedTitle', 'notifJoinedBody', params, eventId);
+        showToast(t('notifJoinedTitle') + ' ' + t('notifJoinedBody', params), 'success');
+      } else {
+        const params = { name: newRider.name, pickup: joinStop.name, drop: state.ride.stops[newRider.dropIdx].name };
+        addNotification('notifBookingConfirmed', 'notifBookingConfirmed', params, eventId);
+        showToast(t('notifBookingConfirmed', params), 'success');
+      }
+
+      saveState({ eventId });
+      return { ok: true, rider: newRider };
+    }
+
+    /* ==================== VEHICLE SVG ILLUSTRATIONS ==================== */
+    function getVehicleSvg(type) {
+      if (type === 'auto') {
+        return `<svg viewBox="0 0 180 90" width="140" height="72" aria-hidden="true">
+          <ellipse cx="90" cy="78" rx="64" ry="8" fill="#E8DFD5"/>
+          <path d="M40 62 L44 36 C46 25 56 18 70 18 L112 18 C126 18 134 28 136 42 L140 62 Z" fill="#2A2A2A"/>
+          <path d="M44 34 C46 23 56 16 70 16 L112 16 C125 16 132 24 134 34 Z" fill="#F28B24"/>
+          <rect x="60" y="34" width="38" height="19" rx="5" fill="#FFF0E4"/>
+          <rect x="104" y="34" width="22" height="19" rx="5" fill="#FFF0E4"/>
+          <path d="M40 52 L140 52 L140 64 C140 66 138 68 135 68 L45 68 C42 68 40 66 40 64 Z" fill="#F28B24"/>
+          <circle cx="62" cy="70" r="10" fill="#191919"/><circle cx="62" cy="70" r="4" fill="#FAF8F5"/>
+          <circle cx="122" cy="70" r="10" fill="#191919"/><circle cx="122" cy="70" r="4" fill="#FAF8F5"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 180 90" width="148" height="72" aria-hidden="true">
+        <ellipse cx="90" cy="78" rx="70" ry="8" fill="#E8DFD5"/>
+        <path d="M22 60 L28 45 L50 42 L68 24 L118 24 L138 42 L156 46 C160 47 162 50 162 55 L162 64 L22 64 Z" fill="#FFFFFF" stroke="#D8D0C8" stroke-width="2"/>
+        <path d="M70 28 L92 28 L92 42 L56 42 Z" fill="#2A2A2A"/>
+        <path d="M97 28 L116 28 L131 42 L97 42 Z" fill="#2A2A2A"/>
+        <rect x="26" y="54" width="132" height="6" rx="3" fill="#F28B24"/>
+        <circle cx="52" cy="67" r="11" fill="#191919"/><circle cx="52" cy="67" r="5" fill="#FAF8F5"/>
+        <circle cx="130" cy="67" r="11" fill="#191919"/><circle cx="130" cy="67" r="5" fill="#FAF8F5"/>
+      </svg>`;
+    }
+
+    /* ==================== LEAFLET INTERACTIVE MAP ==================== */
+    let map = null;
+    let mapLayer = null;
+    let routeLineGeoCache = { key: '', coords: null, isRoad: false };
+
+    function makePinIcon(bg, text) {
+      return L.divIcon({
+        className: 'y-pin',
+        html: `<div style="background:${bg};color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:11px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);">${escapeHtml(text)}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+    }
+
+    function initMap() {
+      const container = document.getElementById('yaatri-map');
+      if (!container || typeof L === 'undefined') {
+        const err = document.getElementById('map-tile-error');
+        err.style.display = 'block';
+        err.textContent = t('errMapTiles');
+        return;
+      }
+      map = L.map(container, { zoomControl: false }).setView([11.0183, 76.975], 12);
+      const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 18,
+      });
+      let tileErrShown = false;
+      tileLayer.on('tileerror', () => {
+        if (!tileErrShown) {
+          tileErrShown = true;
+          const err = document.getElementById('map-tile-error');
+          err.style.display = 'block';
+          err.textContent = t('errMapTiles');
+        }
+      });
+      tileLayer.on('tileload', () => {
+        document.getElementById('map-tile-error').style.display = 'none';
+      });
+      tileLayer.addTo(map);
+      mapLayer = L.layerGroup().addTo(map);
+      updateMap();
+    }
+
+    async function fetchRoadGeometry(stops) {
+      const key = stops.map((s) => s.lat.toFixed(4) + ',' + s.lng.toFixed(4)).join(';');
+      if (routeLineGeoCache.key === key && routeLineGeoCache.coords) return routeLineGeoCache;
+      try {
+        const coordsStr = stops.map((s) => s.lng + ',' + s.lat).join(';');
+        const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`);
+        if (!resp.ok) throw new Error('OSRM failed');
+        const data = await resp.json();
+        const line = data.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(line) && line.length > 1) {
+          routeLineGeoCache = { key, coords: line.map((c) => [c[1], c[0]]), isRoad: true };
+          return routeLineGeoCache;
+        }
+      } catch (_) {}
+      routeLineGeoCache = { key, coords: stops.map((s) => [s.lat, s.lng]), isRoad: false };
+      return routeLineGeoCache;
+    }
+
+    async function updateMap() {
+      if (!map || !mapLayer) return;
+      mapLayer.clearLayers();
+      const stops = state.ride.stops;
+      if (!stops.length) return;
+
+      const geom = await fetchRoadGeometry(stops);
+      document.getElementById('route-geom-label').textContent = geom.isRoad ? t('routeGeomRoad') : t('routeGeomStop');
+
+      // Base full route line
+      L.polyline(geom.coords, { color: '#F28B24', weight: 5, opacity: 0.9 }).addTo(mapLayer);
+
+      // Selected passenger preview segment highlight
+      if (selectedDropIdx > selectedPickupIdx && stops[selectedPickupIdx] && stops[selectedDropIdx]) {
+        const previewPts = stops.slice(selectedPickupIdx, selectedDropIdx + 1).map((s) => [s.lat, s.lng]);
+        L.polyline(previewPts, { color: '#191919', weight: 4, opacity: 0.65, dashArray: '7 7' }).addTo(mapLayer);
+      }
+
+      // Direction arrow chevrons between stops
+      for (let i = 0; i < stops.length - 1; i++) {
+        const s1 = stops[i], s2 = stops[i + 1];
+        const midLat = (s1.lat + s2.lat) / 2;
+        const midLng = (s1.lng + s2.lng) / 2;
+        const ang = Math.atan2(s2.lat - s1.lat, s2.lng - s1.lng) * (180 / Math.PI);
+        const rot = -ang;
+        const arrowIcon = L.divIcon({
+          className: 'y-arrow',
+          html: `<div style="color:#E97820;font-weight:900;font-size:16px;transform:rotate(${rot}deg);text-shadow:0 0 3px #fff;">➤</div>`,
+          iconSize: [18, 18], iconAnchor: [9, 9],
+        });
+        L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(mapLayer);
+      }
+
+      // Stop markers
+      stops.forEach((s, idx) => {
+        const isStart = idx === 0;
+        const isEnd = idx === stops.length - 1;
+        const bg = isStart ? '#249B68' : isEnd ? '#191919' : '#F28B24';
+        const lbl = isStart ? 'S' : isEnd ? 'D' : String(idx);
+        const boarding = state.ride.riders.filter((r) => r.pickupIdx === idx);
+        const dropping = state.ride.riders.filter((r) => r.dropIdx === idx);
+
+        const popupDiv = document.createElement('div');
+        popupDiv.innerHTML = `<strong>${escapeHtml(s.name)}</strong><br/>${escapeHtml(s.km)} km<br/>` +
+          (boarding.length ? `<span style="color:#249B68;">+ ${escapeHtml(boarding.map((r) => r.name).join(', '))}</span><br/>` : '') +
+          (dropping.length ? `<span style="color:#E53935;">− ${escapeHtml(dropping.map((r) => r.name).join(', '))}</span>` : '');
+
+        L.marker([s.lat, s.lng], { icon: makePinIcon(bg, lbl) }).bindPopup(popupDiv).addTo(mapLayer);
+      });
+
+      // Boarding / drop subtle badges for confirmed riders
+      state.ride.riders.forEach((r) => {
+        const ps = stops[r.pickupIdx];
+        const ds = stops[r.dropIdx];
+        if (ps) {
+          L.circleMarker([ps.lat + 0.0012, ps.lng - 0.0012], { radius: 6, color: '#fff', weight: 2, fillColor: '#9333EA', fillOpacity: 0.95 })
+            .bindTooltip(`Board: ${r.name}`, { direction: 'top' }).addTo(mapLayer);
+        }
+        if (ds) {
+          L.circleMarker([ds.lat - 0.0012, ds.lng + 0.0012], { radius: 6, color: '#fff', weight: 2, fillColor: '#E53935', fillOpacity: 0.95 })
+            .bindTooltip(`Drop: ${r.name}`, { direction: 'bottom' }).addTo(mapLayer);
+        }
+      });
+
+      // Driver live position marker
+      const dl = state.ride.driverLoc || stops[0];
+      L.marker([dl.lat + 0.0007, dl.lng + 0.0007], { icon: makePinIcon('#2563EB', 'Dr') })
+        .bindPopup('<strong>Driver Position</strong>').addTo(mapLayer);
+
+      fitMapStops();
+    }
+
+    function fitMapStops() {
+      if (!map || !state.ride.stops.length) return;
+      const pts = state.ride.stops.map((s) => [s.lat, s.lng]);
+      map.fitBounds(pts, { padding: [36, 36], maxZoom: 14 });
+    }
+
+    /* ==================== WEATHER (OPEN-METEO) ==================== */
+    const W_MAP = {
+      0: ['Clear Sky', '☀️', 'clear'], 1: ['Mainly Clear', '🌤️', 'clear'], 2: ['Partly Cloudy', '⛅', 'cloudy'],
+      3: ['Overcast', '☁️', 'cloudy'], 45: ['Fog', '🌫️', 'fog'], 51: ['Light Drizzle', '🌦️', 'rain'],
+      53: ['Drizzle', '🌦️', 'rain'], 61: ['Light Rain', '🌧️', 'rain'], 63: ['Rain', '🌧️', 'rain'],
+      65: ['Heavy Rain', '🌧️', 'rain'], 80: ['Showers', '🌧️', 'rain'], 95: ['Thunderstorm', '⛈️', 'rain'],
+    };
+
+    async function fetchWeather() {
+      try {
+        const resp = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.0168&longitude=76.9558&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        const c = data.current || {};
+        const info = W_MAP[c.weather_code] || ['Partly Cloudy', '⛅', 'cloudy'];
+        state.weather = {
+          temp: c.temperature_2m ?? 30,
+          humidity: c.relative_humidity_2m ?? 50,
+          wind: c.wind_speed_10m ?? 10,
+          cond: info[0], emoji: info[1], cat: info[2],
+          live: true, updatedAt: Date.now(),
+        };
+      } catch (_) {
+        state.weather = {
+          temp: 30, humidity: 58, wind: 11, cond: 'Partly Cloudy', emoji: '⛅', cat: 'cloudy',
+          live: false, updatedAt: Date.now(),
+        };
+      }
+      renderWeather();
+    }
+
+    function renderWeather() {
+      const w = state.weather;
+      if (!w) return;
+      document.getElementById('weather-source-pill').textContent = w.live ? t('weatherLive') : t('weatherFallback');
+      document.getElementById('weather-source-pill').className = 'pill ' + (w.live ? 'pill-success' : 'pill-warning');
+      document.getElementById('weather-temp').textContent = `${w.emoji} ${Math.round(w.temp)}°C`;
+      document.getElementById('weather-cond').textContent = `Coimbatore • ${w.cond}`;
+      document.getElementById('weather-meta').innerHTML =
+        `<span>${escapeHtml(t('humidityLbl'))}: <strong>${escapeHtml(w.humidity)}%</strong></span>` +
+        `<span>${escapeHtml(t('windLbl'))}: <strong>${escapeHtml(w.wind)} km/h</strong></span>` +
+        `<span>${escapeHtml(t('updatedLbl'))}: ${escapeHtml(new Date(w.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span>`;
+      const rec = w.cat === 'rain' ? t('weatherRecRain') : w.temp >= 34 ? t('weatherRecHot') : t('weatherRecClear');
+      document.getElementById('weather-rec').textContent = rec;
+    }
+
+    /* ==================== RENDERING ==================== */
+    function applyStaticI18n() {
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      document.getElementById('lang-select').value = state.language;
+      document.getElementById('sos-banner-text').textContent = t('sosBannerActive');
+    }
+
+    function renderMetricsAndSeats() {
+      const occ = totalOccupiedSeats();
+      const cap = state.ride.capacity;
+      const left = Math.max(0, cap - occ);
+      const isFull = left === 0;
+      const fareCalc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+
+      document.getElementById('m-total-seats').textContent = cap;
+      document.getElementById('m-occ-seats').textContent = occ;
+      document.getElementById('m-left-seats').textContent = left;
+      document.getElementById('m-left-seats').style.color = isFull ? 'var(--danger)' : 'var(--success)';
+      document.getElementById('m-cur-pax').textContent = state.ride.riders.length;
+      document.getElementById('hero-route-badge').textContent = `Coimbatore • ${totalKm().toFixed(1)} km`;
+      document.getElementById('ride-status-summary').textContent =
+        `${isFull ? t('fullLabel') : t('openLabel')} • ${t(state.ride.vehicleType === 'car' ? 'carName' : 'autoName')} • ${fmtRs(fareCalc.totalFarePaise)}`;
+
+      // Driver counters
+      document.getElementById('drv-total').textContent = cap;
+      document.getElementById('drv-occ').textContent = occ;
+      document.getElementById('drv-left').textContent = left;
+      document.getElementById('drv-pax').textContent = state.ride.riders.length;
+      const drvPill = document.getElementById('drv-status-pill');
+      drvPill.textContent = isFull ? t('fullLabel') : t('openLabel');
+      drvPill.className = 'pill ' + (isFull ? 'pill-danger' : 'pill-success');
+      document.getElementById('drv-ride-title').textContent = state.ride.stops.map((s) => s.name).join(' → ');
+
+      // Seat visual bar
+      const badge = document.getElementById('seat-status-badge');
+      badge.textContent = isFull ? t('seatStatusFull') : t('seatStatusAvail', { n: left });
+      badge.className = 'pill ' + (isFull ? 'pill-danger' : 'pill-success');
+
+      const seatBar = document.getElementById('seat-visual');
+      seatBar.innerHTML = '';
+      for (let i = 0; i < cap; i++) {
+        const chip = document.createElement('div');
+        chip.className = 'seat-chip ' + (i < occ ? 'occ' : 'free');
+        chip.textContent = i < occ ? '●' : '○';
+        seatBar.appendChild(chip);
+      }
+      document.getElementById('seat-caption').textContent = isFull
+        ? t('errRideFull')
+        : `${occ} / ${cap} • ${t('seatStatusAvail', { n: left })}`;
+    }
+
+    function renderVehicleCards() {
+      const wrap = document.getElementById('vehicle-cards');
+      wrap.innerHTML = '';
+      const occ = totalOccupiedSeats();
+      ['auto', 'car'].forEach((type) => {
+        const spec = VEH_SPECS[type];
+        const selected = state.ride.vehicleType === type;
+        const avail = Math.max(0, spec.maxSeats - (selected ? occ : Math.min(occ, spec.maxSeats)));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'veh-card' + (selected ? ' selected' : '');
+        btn.innerHTML =
+          `<div class="veh-illus">${getVehicleSvg(type)}</div>` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;">` +
+          `<strong>${escapeHtml(t(type === 'auto' ? 'autoName' : 'carName'))}</strong>` +
+          `<span class="pill ${avail === 0 ? 'pill-danger' : 'pill-success'}">${avail === 0 ? escapeHtml(t('fullLabel')) : escapeHtml(t('seatStatusAvail', { n: avail }))}</span>` +
+          `</div>` +
+          `<div style="font-size:0.76rem;color:var(--muted);">${escapeHtml(t(type === 'auto' ? 'autoDesc' : 'carDesc'))}</div>` +
+          `<div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;color:var(--secondary);margin-top:auto;">` +
+          `<span>${escapeHtml(t('seatsMax', { n: spec.maxSeats }))}</span>` +
+          `<span>${escapeHtml(t('etaMins', { n: spec.etaMin }))}</span></div>`;
+        btn.onclick = () => {
+          if (occ > spec.maxSeats) {
+            showToast(t('errSeatsExceeded', { req: occ, left: spec.maxSeats }), 'danger');
+            return;
+          }
+          state.ride.vehicleType = type;
+          state.ride.capacity = spec.maxSeats;
+          saveState({ eventId: uid('ev_veh') });
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderStopSelectors() {
+      const pSel = document.getElementById('book-pickup-select');
+      const dSel = document.getElementById('book-drop-select');
+      pSel.innerHTML = '';
+      dSel.innerHTML = '';
+      state.ride.stops.forEach((s, i) => {
+        const opt1 = document.createElement('option');
+        opt1.value = i;
+        opt1.textContent = `${s.name} (${s.km} km)`;
+        pSel.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = i;
+        opt2.textContent = `${s.name} (${s.km} km)`;
+        dSel.appendChild(opt2);
+      });
+      pSel.value = String(selectedPickupIdx);
+      dSel.value = String(selectedDropIdx);
+
+      // Datalist
+      const dl = document.getElementById('cbe-datalist');
+      dl.innerHTML = '';
+      CBE_LOCATIONS.forEach((loc) => {
+        const o = document.createElement('option');
+        o.value = loc.name;
+        dl.appendChild(o);
+      });
+    }
+
+    function renderBookingEstimate() {
+      const errBox = document.getElementById('book-error-box');
+      const btn = document.getElementById('confirm-booking-btn');
+      const occ = totalOccupiedSeats();
+      const left = state.ride.capacity - occ;
+      const reqSeats = partyWithFriends ? selectedSeatsReq : 1;
+
+      if (selectedDropIdx <= selectedPickupIdx) {
+        errBox.style.display = 'block';
+        errBox.textContent = t('errInvalidDrop');
+        btn.disabled = true;
+        document.getElementById('book-estimate-amt').textContent = '—';
+        document.getElementById('book-estimate-detail').textContent = '';
+        return;
+      }
+
+      const simRiders = [
+        ...state.ride.riders,
+        { id: '__preview', name: 'Preview', pickupIdx: selectedPickupIdx, dropIdx: selectedDropIdx, seats: reqSeats, order: 999 },
+      ];
+      const sim = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, simRiders);
+      const myShare = sim.riderShares['__preview'].paise;
+      document.getElementById('book-estimate-amt').textContent = fmtRs(myShare);
+      document.getElementById('book-estimate-detail').textContent =
+        `${state.ride.stops[selectedPickupIdx].name} → ${state.ride.stops[selectedDropIdx].name} • ${reqSeats} seat(s)`;
+
+      if (left <= 0) {
+        errBox.style.display = 'block';
+        errBox.textContent = t('errRideFull');
+        btn.disabled = true;
+      } else if (reqSeats > left) {
+        errBox.style.display = 'block';
+        errBox.textContent = t('errSeatsExceeded', { req: reqSeats, left });
+        btn.disabled = true;
+      } else {
+        errBox.style.display = 'none';
+        btn.disabled = false;
+      }
+    }
+
+    function renderTimeline() {
+      const wrap = document.getElementById('route-timeline');
+      wrap.innerHTML = '';
+      document.getElementById('timeline-dist-badge').textContent = `${totalKm().toFixed(1)} km`;
+
+      state.ride.stops.forEach((s, i) => {
+        const isStart = i === 0;
+        const isEnd = i === state.ride.stops.length - 1;
+        const boarding = state.ride.riders.filter((r) => r.pickupIdx === i);
+        const leaving = state.ride.riders.filter((r) => r.dropIdx === i);
+
+        const step = document.createElement('div');
+        step.className = 'tl-step';
+        step.innerHTML =
+          `<div class="tl-rail"><div class="tl-node ${isStart ? 'start' : isEnd ? 'end' : ''}">${isStart ? 'A' : isEnd ? 'D' : i}</div><div class="tl-line"></div></div>` +
+          `<div class="tl-content">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">` +
+          `<strong>${escapeHtml(s.name)}</strong><span class="pill pill-muted">${escapeHtml(s.km)} km</span></div>` +
+          `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;">` +
+          boarding.map((r) => `<span class="pill pill-success">+ ${escapeHtml(firstNameOnly(r.name))}</span>`).join('') +
+          leaving.map((r) => `<span class="pill pill-danger">− ${escapeHtml(firstNameOnly(r.name))}</span>`).join('') +
+          (!boarding.length && !leaving.length ? `<span style="font-size:0.74rem;color:var(--muted);">—</span>` : '') +
+          `</div></div>`;
+        wrap.appendChild(step);
+      });
+    }
+
+    function renderNeighbours() {
+      const sel = document.getElementById('neighbour-rider-select');
+      sel.innerHTML = '';
+      state.ride.riders.forEach((r) => {
+        const o = document.createElement('option');
+        o.value = r.id;
+        o.textContent = r.name;
+        sel.appendChild(o);
+      });
+      if (!state.ride.riders.some((r) => r.id === neighbourFocusId)) {
+        neighbourFocusId = state.ride.riders[0]?.id;
+      }
+      sel.value = neighbourFocusId || '';
+
+      const focus = state.ride.riders.find((r) => r.id === neighbourFocusId);
+      if (!focus) return;
+      const nb = computeJourneyNeighbours(focus.pickupIdx, focus.dropIdx, state.ride.riders, focus.id, state.ride.stops);
+
+      document.getElementById('neighbour-summary-route').textContent =
+        `${t('youLabel')}: ${state.ride.stops[focus.pickupIdx].name} → ${state.ride.stops[focus.dropIdx].name}`;
+
+      document.getElementById('neighbour-stats').innerHTML =
+        `<div class="nbr-stat"><strong>${nb.ahead}</strong><span>${escapeHtml(t('aheadOfYou'))}</span></div>` +
+        `<div class="nbr-stat"><strong>${nb.behind}</strong><span>${escapeHtml(t('behindYou'))}</span></div>` +
+        `<div class="nbr-stat"><strong>${nb.overlapping}</strong><span>${escapeHtml(t('withYou'))}</span></div>` +
+        `<div class="nbr-stat"><strong>${nb.totalInVehicle}</strong><span>${escapeHtml(t('inVehicle'))}</span></div>`;
+
+      const up = document.getElementById('neighbour-upcoming');
+      up.innerHTML = nb.upcoming.length
+        ? nb.upcoming.map((u) => {
+            const parts = [];
+            if (u.boarding) parts.push(t('boardingCount', { n: u.boarding }));
+            if (u.leaving) parts.push(t('leavingCount', { n: u.leaving }));
+            return `<div>• <strong>${escapeHtml(u.stopName)}</strong> — ${escapeHtml(parts.join(' · '))}</div>`;
+          }).join('')
+        : `<div>${escapeHtml(t('noOverlapUpcoming'))}</div>`;
+
+      const list = document.getElementById('neighbour-list');
+      list.innerHTML = nb.details.map((d) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#fff;border-radius:10px;border:1px solid var(--border);font-size:0.82rem;">` +
+        `<span><strong>${escapeHtml(d.name)}</strong> (${escapeHtml(state.ride.stops[d.pickupIdx].name)} → ${escapeHtml(state.ride.stops[d.dropIdx].name)})</span>` +
+        `<span class="pill ${d.rel === 'ahead' ? 'pill-orange' : d.rel === 'behind' ? 'pill-muted' : 'pill-success'}">${escapeHtml(d.rel === 'ahead' ? t('msgAhead') : d.rel === 'behind' ? t('msgBehind') : t('withYou'))}</span></div>`
+      ).join('');
+    }
+
+    function renderFareTableAndCards() {
+      const calc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+      document.getElementById('exact-sum-badge').textContent = t('exactTotalLabel', { amt: fmtRs(calc.sumCheckPaise) });
+
+      const tbody = document.getElementById('segment-fare-tbody');
+      tbody.innerHTML = '';
+      calc.segments.forEach((seg) => {
+        const splitText = seg.activeSeats > 0
+          ? seg.contributions.map((c) => `${firstNameOnly(c.name)}: ${fmtRs(c.sharePaise)}`).join(' · ')
+          : '—';
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td><strong>${escapeHtml(seg.fromName)} → ${escapeHtml(seg.toName)}</strong></td>` +
+          `<td>${seg.distanceKm} km</td>` +
+          `<td><strong>${fmtRs(seg.costPaise)}</strong></td>` +
+          `<td>${seg.activeRiders} (${seg.activeSeats} seat)</td>` +
+          `<td>${escapeHtml(splitText)}</td>`;
+        tbody.appendChild(tr);
+      });
+      const foot = document.createElement('tr');
+      foot.className = 'tfoot-row';
+      foot.innerHTML = `<td>TOTAL</td><td>${totalKm().toFixed(2)} km</td><td>${fmtRs(calc.totalFarePaise)}</td><td>${state.ride.riders.length}</td><td>${fmtRs(calc.sumCheckPaise)}</td>`;
+      tbody.appendChild(foot);
+
+      // Passenger fare cards
+      const cards = document.getElementById('passenger-fare-cards');
+      cards.innerHTML = '';
+      state.ride.riders.forEach((r) => {
+        const shareObj = calc.riderShares[r.id];
+        if (!shareObj) return;
+        const shareRs = fmtRs(shareObj.paise);
+        const formula = shareObj.parts.map((p) => `${fmtRs(p.segPaise)}/${p.totalSeatsActive}`).join(' + ');
+
+        const card = document.createElement('div');
+        card.className = 'fare-card';
+        card.innerHTML =
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">` +
+          `<strong>${escapeHtml(r.name)}</strong>` +
+          `<span class="pill ${r.paid ? 'pill-success' : 'pill-warning'}">${escapeHtml(r.paid ? t('paidBadge') : t('unpaidBadge'))}</span></div>` +
+          `<div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(state.ride.stops[r.pickupIdx].name)} → ${escapeHtml(state.ride.stops[r.dropIdx].name)}</div>` +
+          `<div class="fare-amt">${shareRs}</div>` +
+          `<div style="font-size:0.74rem;color:var(--muted);background:var(--bg);padding:6px 8px;border-radius:8px;">${escapeHtml(formula || '—')}</div>` +
+          `<div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;">` +
+          `<button class="btn ${r.paid ? 'btn-outline' : 'btn-orange'} btn-sm" style="flex:1;" data-pay="${escapeHtml(r.id)}">${escapeHtml(r.paid ? t('paidBadge') : t('payYourShare'))}</button>` +
+          (state.ride.riders.length > 1 ? `<button class="btn btn-outline btn-sm" data-rm="${escapeHtml(r.id)}">${escapeHtml(t('removeBtn'))}</button>` : '') +
+          `</div>`;
+        cards.appendChild(card);
+      });
+
+      cards.querySelectorAll('[data-pay]').forEach((b) => {
+        b.onclick = () => openPayModal(b.getAttribute('data-pay'));
+      });
+      cards.querySelectorAll('[data-rm]').forEach((b) => {
+        b.onclick = () => removeRider(b.getAttribute('data-rm'));
+      });
+    }
+
+    function removeRider(riderId) {
+      const target = state.ride.riders.find((r) => r.id === riderId);
+      if (!target) return;
+      state.ride.riders = state.ride.riders.filter((r) => r.id !== riderId);
+      addNotification('notifRemoved', 'notifRemoved', { name: target.name }, uid('ev_rm'));
+      showToast(t('notifRemoved', { name: target.name }), 'orange');
+      saveState({ eventId: uid('ev_rm') });
+    }
+
+    function renderDriverPanel() {
+      const panel = document.getElementById('driver-panel');
+      panel.style.display = state.role === 'driver' ? 'block' : 'none';
+      if (state.role !== 'driver') return;
+
+      document.getElementById('drv-vehicle-select').value = state.ride.vehicleType;
+      document.getElementById('drv-fare-input').value = state.ride.totalFare;
+
+      const editor = document.getElementById('drv-stops-editor');
+      editor.innerHTML = '';
+      state.ride.stops.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'stop-edit-row';
+        row.innerHTML =
+          `<input class="input" data-sidx="${i}" data-sfield="name" value="${escapeHtml(s.name)}" />` +
+          `<input class="input" type="number" step="0.5" min="0" data-sidx="${i}" data-sfield="km" value="${escapeHtml(s.km)}" />` +
+          `<button class="btn btn-outline btn-sm" data-sdel="${i}" ${state.ride.stops.length <= 2 ? 'disabled' : ''}>✕</button>`;
+        editor.appendChild(row);
+      });
+
+      editor.querySelectorAll('[data-sdel]').forEach((btn) => {
+        btn.onclick = () => {
+          if (state.ride.stops.length <= 2) return showToast(t('cannotReduceStops'), 'danger');
+          const idx = Number(btn.getAttribute('data-sdel'));
+          state.ride.stops.splice(idx, 1);
+          const maxI = state.ride.stops.length - 1;
+          state.ride.riders.forEach((r) => {
+            r.pickupIdx = Math.min(r.pickupIdx, maxI - 1);
+            r.dropIdx = Math.min(Math.max(r.pickupIdx + 1, r.dropIdx), maxI);
+          });
+          saveState({ eventId: uid('ev_sdel') });
+        };
+      });
+
+      const calc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+      const tbody = document.getElementById('drv-pax-tbody');
+      tbody.innerHTML = '';
+      state.ride.riders.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td><strong>${escapeHtml(r.name)}</strong><div style="font-size:0.72rem;color:var(--muted);">${escapeHtml(r.phone || '')}</div></td>` +
+          `<td>${escapeHtml(state.ride.stops[r.pickupIdx].name)} → ${escapeHtml(state.ride.stops[r.dropIdx].name)}</td>` +
+          `<td>${r.seats}</td>` +
+          `<td><strong>${fmtRs(calc.riderShares[r.id]?.paise || 0)}</strong></td>` +
+          `<td>${state.ride.riders.length > 1 ? `<button class="btn btn-outline btn-sm" data-drm="${escapeHtml(r.id)}">${escapeHtml(t('removeBtn'))}</button>` : '—'}</td>`;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('[data-drm]').forEach((b) => {
+        b.onclick = () => removeRider(b.getAttribute('data-drm'));
+      });
+    }
+
+    function renderNotifications() {
+      const unread = state.notifications.filter((n) => !n.read).length;
+      const badge = document.getElementById('notif-badge');
+      badge.style.display = unread > 0 ? 'grid' : 'none';
+      badge.textContent = unread;
+
+      const list = document.getElementById('notif-list');
+      if (!state.notifications.length) {
+        list.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:0.84rem;">${escapeHtml(t('noNotifications'))}</div>`;
+        return;
+      }
+      list.innerHTML = state.notifications.map((n) => {
+        const tx = renderNotifText(n);
+        return `<div class="notif-item ${n.read ? '' : 'unread'}">` +
+          `<strong>${escapeHtml(tx.title)}</strong>` +
+          `<div style="color:var(--muted);margin-top:2px;">${escapeHtml(tx.body)}</div>` +
+          `<div style="font-size:0.7rem;color:#9A9188;margin-top:3px;">${escapeHtml(new Date(n.at).toLocaleTimeString())}</div></div>`;
+      }).join('');
+    }
+
+    function renderSecondaryTabs() {
+      const occ = totalOccupiedSeats();
+      const left = Math.max(0, state.ride.capacity - occ);
+      document.getElementById('find-ride-card').innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">` +
+        `<div><span class="pill ${left === 0 ? 'pill-danger' : 'pill-success'}">${left === 0 ? escapeHtml(t('fullLabel')) : escapeHtml(t('seatStatusAvail', { n: left }))}</span>` +
+        `<h3 style="margin-top:6px;">${escapeHtml(state.ride.stops[0].name)} → ${escapeHtml(state.ride.stops[state.ride.stops.length - 1].name)}</h3>` +
+        `<div style="font-size:0.84rem;color:#5A4330;">${escapeHtml(t(state.ride.vehicleType === 'car' ? 'carName' : 'autoName'))} • ${totalKm().toFixed(1)} km • ${fmtRs(state.ride.totalFare * 100)}</div></div>` +
+        `<button class="btn btn-primary" id="jump-book-btn">${escapeHtml(t('bookThisRide'))}</button></div>`;
+      const jb = document.getElementById('jump-book-btn');
+      if (jb) jb.onclick = () => switchTab('home');
+
+      // My Booking
+      const last = state.ride.riders.find((r) => r.id === state.lastBookingId) || state.ride.riders[0];
+      const calc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+      const mb = document.getElementById('my-booking-content');
+      if (!last) {
+        mb.innerHTML = `<p style="color:var(--muted);">${escapeHtml(t('noBookingYet'))}</p>`;
+      } else {
+        const sh = calc.riderShares[last.id]?.paise || 0;
+        mb.innerHTML =
+          `<div class="card card-peach"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">` +
+          `<div><span class="pill pill-success">${escapeHtml(last.status)}</span>` +
+          `<h3 style="margin-top:6px;">${escapeHtml(last.name)}</h3>` +
+          `<div style="font-size:0.86rem;color:#4E3A2A;">${escapeHtml(state.ride.stops[last.pickupIdx].name)} → ${escapeHtml(state.ride.stops[last.dropIdx].name)} • ${last.seats} seat(s)</div></div>` +
+          `<div style="text-align:right;"><div style="font-size:0.76rem;color:var(--muted);">${escapeHtml(t('yourShareLbl'))}</div>` +
+          `<div class="fare-amt">${fmtRs(sh)}</div>` +
+          `<button class="btn btn-orange btn-sm" id="mb-pay-btn">${escapeHtml(last.paid ? t('paidBadge') : t('payYourShare'))}</button></div></div></div>`;
+        document.getElementById('mb-pay-btn').onclick = () => openPayModal(last.id);
+      }
+
+      // Trips
+      const mt = document.getElementById('my-trips-content');
+      if (!state.trips.length) {
+        mt.innerHTML = `<p style="color:var(--muted);">${escapeHtml(t('noBookingYet'))}</p>`;
+      } else {
+        mt.innerHTML = `<div class="table-wrap"><table><thead><tr><th>${escapeHtml(t('colRider'))}</th><th>${escapeHtml(t('colPickupDrop'))}</th><th>${escapeHtml(t('colSeats'))}</th><th>${escapeHtml(t('colShare'))}</th></tr></thead><tbody>` +
+          state.trips.map((tr) => `<tr><td><strong>${escapeHtml(tr.riderName)}</strong></td><td>${escapeHtml(tr.from)} → ${escapeHtml(tr.to)}</td><td>${tr.seats}</td><td><strong>${fmtRs(tr.farePaise)}</strong></td></tr>`).join('') +
+          `</tbody></table></div>`;
+      }
+
+      // Emergency contacts form
+      const ec = document.getElementById('ec-inputs');
+      ec.innerHTML = '';
+      [0, 1, 2].forEach((i) => {
+        const c = state.emergencyContacts[i] || { name: '', phone: '' };
+        const row = document.createElement('div');
+        row.className = 'grid-2';
+        row.style.gap = '8px';
+        row.innerHTML =
+          `<input class="input" data-ec-name="${i}" placeholder="Contact ${i + 1} Name" value="${escapeHtml(c.name)}" />` +
+          `<input class="input" data-ec-phone="${i}" maxlength="10" placeholder="9876543210" value="${escapeHtml(c.phone)}" />`;
+        ec.appendChild(row);
+      });
+      document.getElementById('share-live-toggle').checked = state.shareLiveLocation !== false;
+      document.getElementById('profile-name').value = state.profile.name || '';
+      document.getElementById('profile-phone').value = state.profile.phone || '';
+    }
+
+    function renderAll() {
+      applyStaticI18n();
+      renderMetricsAndSeats();
+      renderVehicleCards();
+      renderStopSelectors();
+      renderBookingEstimate();
+      renderTimeline();
+      renderNeighbours();
+      renderFareTableAndCards();
+      renderDriverPanel();
+      renderNotifications();
+      renderSecondaryTabs();
+      renderWeather();
+    }
+
+    /* ==================== OTP VERIFICATION MODAL ==================== */
+    const otpInputs = Array.from(document.querySelectorAll('#otp-boxes .otp-input'));
+
+    function startOtpCooldown() {
+      otpCooldownLeft = RESEND_COOLDOWN_SEC;
+      const btn = document.getElementById('otp-resend-btn');
+      btn.disabled = true;
+      clearInterval(otpResendTimer);
+      otpResendTimer = setInterval(() => {
+        otpCooldownLeft -= 1;
+        if (otpCooldownLeft <= 0) {
+          clearInterval(otpResendTimer);
+          btn.disabled = false;
+          btn.textContent = t('resendOtp');
+        } else {
+          btn.textContent = `${t('resendOtp')} (${otpCooldownLeft}s)`;
+        }
+      }, 1000);
+    }
+
+    function generateSixDigitOtp() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function openOtpModal(pending) {
+      pending.otp = generateSixDigitOtp();
+      pending.attempts = 0;
+      state.pendingBooking = pending;
+      document.getElementById('otp-demo-code').textContent = pending.otp;
+      document.getElementById('otp-error').textContent = '';
+      otpInputs.forEach((inp) => { inp.value = ''; });
+      document.getElementById('otp-modal').classList.add('open');
+      otpInputs[0].focus();
+      startOtpCooldown();
+      saveState(null);
+    }
+
+    otpInputs.forEach((inp, idx) => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+        if (inp.value && idx < 5) otpInputs[idx + 1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+      });
+      inp.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        digits.split('').forEach((d, i) => { if (otpInputs[i]) otpInputs[i].value = d; });
+        if (otpInputs[Math.min(digits.length, 5)]) otpInputs[Math.min(digits.length, 5)].focus();
+      });
+    });
+
+    document.getElementById('otp-verify-btn').onclick = () => {
+      const pending = state.pendingBooking;
+      if (!pending) return;
+      const errEl = document.getElementById('otp-error');
+      if (pending.attempts >= MAX_OTP_ATTEMPTS) {
+        errEl.textContent = t('otpMaxAttempts');
+        return;
+      }
+      const entered = otpInputs.map((i) => i.value).join('');
+      if (entered !== pending.otp) {
+        pending.attempts += 1;
+        errEl.textContent = pending.attempts >= MAX_OTP_ATTEMPTS ? t('otpMaxAttempts') : t('incorrectOtp');
+        return;
+      }
+
+      const res = commitConfirmedRider(pending, uid('ev_book'));
+      if (!res.ok) {
+        errEl.textContent = res.error;
+        return;
+      }
+      state.pendingBooking = null;
+      document.getElementById('otp-modal').classList.remove('open');
+      saveState(null);
+    };
+
+    document.getElementById('otp-resend-btn').onclick = () => {
+      if (!state.pendingBooking) return;
+      state.pendingBooking.otp = generateSixDigitOtp();
+      state.pendingBooking.attempts = 0;
+      document.getElementById('otp-demo-code').textContent = state.pendingBooking.otp;
+      document.getElementById('otp-error').textContent = '';
+      startOtpCooldown();
+      showToast('Demo OTP regenerated.', 'orange');
+    };
+
+    document.getElementById('otp-change-phone-btn').onclick = () => {
+      document.getElementById('otp-modal').classList.remove('open');
+      document.getElementById('book-phone').focus();
+    };
+    document.getElementById('otp-close-btn').onclick = () => {
+      document.getElementById('otp-modal').classList.remove('open');
+    };
+
+    /* ==================== PAYMENT MODAL (DEMO UPI) ==================== */
+    function openPayModal(riderId) {
+      const r = state.ride.riders.find((x) => x.id === riderId);
+      if (!r) return;
+      const calc = calculateSegmentFares(totalKm(), state.ride.totalFare, state.ride.stops, state.ride.riders);
+      const sharePaise = calc.riderShares[riderId]?.paise || 0;
+      const exactAmt = fmtAmtPlain(sharePaise);
+      const upiUrl = `upi://pay?pa=yaatri@upi&pn=Yaatri&am=${exactAmt}&cu=INR`;
+
+      document.getElementById('pay-modal-body').innerHTML =
+        `<div style="padding:10px 12px;border-radius:12px;background:var(--warning-bg);color:#92400E;font-size:0.8rem;font-weight:600;margin-bottom:12px;">${escapeHtml(t('upiDemoNote'))}</div>` +
+        `<div class="card card-peach" style="margin-bottom:12px;">` +
+        `<div style="display:flex;justify-content:space-between;"><span>${escapeHtml(t('totalFareLabelShort'))}</span><strong>${fmtRs(calc.totalFarePaise)}</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;margin-top:6px;"><span>${escapeHtml(t('yourShareLbl'))} (${escapeHtml(r.name)})</span><strong style="font-size:1.25rem;color:var(--secondary);">${fmtRs(sharePaise)}</strong></div>` +
+        `<div style="display:flex;justify-content:space-between;margin-top:6px;"><span>${escapeHtml(t('statusLbl'))}</span><span class="pill ${r.paid ? 'pill-success' : 'pill-warning'}">${escapeHtml(r.paid ? t('paidBadge') : t('unpaidBadge'))}</span></div></div>` +
+        `<div style="font-size:0.74rem;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">${escapeHtml(upiUrl)}</div>` +
+        `<div class="stack" style="gap:8px;">` +
+        `<a class="btn btn-orange btn-full" href="${escapeHtml(upiUrl)}">${escapeHtml(t('openUpiLink'))}</a>` +
+        `<button class="btn btn-outline btn-full" id="copy-upi-btn">${escapeHtml(t('copyUpi'))}</button>` +
+        `<button class="btn btn-success btn-full" id="mark-paid-btn">${escapeHtml(t('markDemoPaid'))}</button></div>`;
+
+      document.getElementById('copy-upi-btn').onclick = () => {
+        navigator.clipboard?.writeText(upiUrl).then(() => showToast('UPI URI copied!', 'success')).catch(() => {});
+      };
+      document.getElementById('mark-paid-btn').onclick = () => {
+        r.paid = true;
+        document.getElementById('pay-modal').classList.remove('open');
+        showToast(t('paidBadge') + ' — ' + r.name, 'success');
+        saveState({ eventId: uid('ev_pay') });
+      };
+      document.getElementById('pay-modal').classList.add('open');
+    }
+    document.getElementById('pay-close-btn').onclick = () => document.getElementById('pay-modal').classList.remove('open');
+
+    /* ==================== SOS MODAL ==================== */
+    function openSosModal() {
+      const body = document.getElementById('sos-modal-body');
+      if (!sosState.active) {
+        body.innerHTML =
+          `<p style="font-weight:700;margin-bottom:14px;">${escapeHtml(t('sosConfirmPrompt'))}</p>` +
+          `<div style="display:flex;gap:8px;justify-content:flex-end;">` +
+          `<button class="btn btn-outline" id="sos-cancel-inner">${escapeHtml(t('cancelBtn'))}</button>` +
+          `<button class="btn btn-danger" id="sos-confirm-btn">${escapeHtml(t('confirmSosBtn'))}</button></div>`;
+        document.getElementById('sos-cancel-inner').onclick = () => document.getElementById('sos-modal').classList.remove('open');
+        document.getElementById('sos-confirm-btn').onclick = activateSos;
+      } else {
+        renderSosActiveBody();
+      }
+      document.getElementById('sos-modal').classList.add('open');
+    }
+
+    async function activateSos() {
+      let lat = state.ride.driverLoc?.lat || 11.0183;
+      let lng = state.ride.driverLoc?.lng || 76.9685;
+      try {
+        if (navigator.geolocation) {
+          const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4500 }));
+          lat = pos.coords.latitude;
+          lng = pos.coords.longitude;
+        }
+      } catch (_) {}
+      const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+      const msg = `Emergency! I need assistance. My current location: ${mapsUrl}. Please contact me immediately.`;
+      sosState = { active: true, mapsUrl, msg };
+      document.getElementById('sos-banner').classList.add('show');
+      navigator.clipboard?.writeText(msg).catch(() => {});
+      renderSosActiveBody();
+      showToast(t('sosBannerActive'), 'danger');
+    }
+
+    function renderSosActiveBody() {
+      const valid = state.emergencyContacts.filter((c) => INDIAN_PHONE_RE.test(c.phone || ''));
+      const smsLinks = valid.map((c) =>
+        `<a class="btn btn-peach btn-sm" style="justify-content:space-between;" href="sms:${escapeHtml(c.phone)}?body=${encodeURIComponent(sosState.msg)}"><span>SMS ${escapeHtml(c.name || c.phone)}</span><span>${escapeHtml(c.phone)}</span></a>`
+      ).join('');
+      document.getElementById('sos-modal-body').innerHTML =
+        `<div style="background:var(--bg);padding:10px;border-radius:12px;font-size:0.82rem;margin-bottom:10px;">${escapeHtml(sosState.msg)}</div>` +
+        `<div class="grid-2" style="gap:8px;margin-bottom:10px;">` +
+        `<button class="btn btn-danger" id="sos-share-sheet">${escapeHtml(t('openShareBtn'))}</button>` +
+        `<button class="btn btn-outline" id="sos-copy-btn">${escapeHtml(t('copyMsgBtn'))}</button></div>` +
+        `<div class="stack" style="gap:6px;margin-bottom:10px;">${smsLinks}</div>` +
+        `<button class="btn btn-outline btn-sm" id="sos-deactivate-btn">${escapeHtml(t('sosCancelMode'))}</button>`;
+      document.getElementById('sos-copy-btn').onclick = () => navigator.clipboard?.writeText(sosState.msg).then(() => showToast('Copied!', 'success'));
+      document.getElementById('sos-share-sheet').onclick = () => {
+        if (navigator.share) navigator.share({ title: 'YAATRI SOS', text: sosState.msg, url: sosState.mapsUrl }).catch(() => {});
+        else navigator.clipboard?.writeText(sosState.msg).then(() => showToast('Copied!', 'success'));
+      };
+      document.getElementById('sos-deactivate-btn').onclick = deactivateSos;
+    }
+
+    function deactivateSos() {
+      sosState.active = false;
+      document.getElementById('sos-banner').classList.remove('show');
+      document.getElementById('sos-modal').classList.remove('open');
+    }
+
+    /* ==================== EVENT WIRING ==================== */
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.section-view').forEach((v) => v.classList.remove('active'));
+      document.getElementById('view-' + tab)?.classList.add('active');
+      document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      if (tab === 'home' && map) setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.onclick = () => switchTab(btn.getAttribute('data-tab'));
+    });
+    document.getElementById('nav-logo').onclick = () => switchTab('home');
+
+    document.getElementById('role-passenger').onclick = () => {
+      state.role = 'passenger';
+      document.getElementById('role-passenger').classList.add('active');
+      document.getElementById('role-driver').classList.remove('active');
+      saveState(null);
+    };
+    document.getElementById('role-driver').onclick = () => {
+      state.role = 'driver';
+      document.getElementById('role-driver').classList.add('active');
+      document.getElementById('role-passenger').classList.remove('active');
+      saveState(null);
+    };
+
+    document.getElementById('lang-select').onchange = (e) => {
+      state.language = e.target.value;
+      saveState(null);
+    };
+
+    document.getElementById('notif-toggle').onclick = () => document.getElementById('notif-popover').classList.toggle('open');
+    document.getElementById('notif-close').onclick = () => document.getElementById('notif-popover').classList.remove('open');
+    document.getElementById('notif-mark-read').onclick = () => {
+      state.notifications.forEach((n) => { n.read = true; });
+      saveState(null);
+    };
+
+    document.getElementById('book-pickup-select').onchange = (e) => {
+      selectedPickupIdx = Number(e.target.value);
+      renderBookingEstimate();
+      updateMap();
+    };
+    document.getElementById('book-drop-select').onchange = (e) => {
+      selectedDropIdx = Number(e.target.value);
+      renderBookingEstimate();
+      updateMap();
+    };
+
+    document.getElementById('party-solo').onclick = () => {
+      partyWithFriends = false;
+      selectedSeatsReq = 1;
+      document.getElementById('party-solo').classList.add('active');
+      document.getElementById('party-friends').classList.remove('active');
+      document.getElementById('friends-stepper-wrap').style.display = 'none';
+      renderBookingEstimate();
+    };
+    document.getElementById('party-friends').onclick = () => {
+      partyWithFriends = true;
+      selectedSeatsReq = Math.max(2, selectedSeatsReq);
+      document.getElementById('seats-count-val').textContent = selectedSeatsReq;
+      document.getElementById('party-friends').classList.add('active');
+      document.getElementById('party-solo').classList.remove('active');
+      document.getElementById('friends-stepper-wrap').style.display = 'flex';
+      renderBookingEstimate();
+    };
+    document.getElementById('seats-minus').onclick = () => {
+      selectedSeatsReq = Math.max(1, selectedSeatsReq - 1);
+      document.getElementById('seats-count-val').textContent = selectedSeatsReq;
+      renderBookingEstimate();
+    };
+    document.getElementById('seats-plus').onclick = () => {
+      selectedSeatsReq = Math.min(state.ride.capacity, selectedSeatsReq + 1);
+      document.getElementById('seats-count-val').textContent = selectedSeatsReq;
+      renderBookingEstimate();
+    };
+
+    document.getElementById('for-self').onclick = () => {
+      bookingForMode = 'self';
+      document.getElementById('for-self').classList.add('active');
+      document.getElementById('for-other').classList.remove('active');
+    };
+    document.getElementById('for-other').onclick = () => {
+      bookingForMode = 'other';
+      document.getElementById('for-other').classList.add('active');
+      document.getElementById('for-self').classList.remove('active');
+    };
+
+    document.getElementById('neighbour-rider-select').onchange = (e) => {
+      neighbourFocusId = e.target.value;
+      renderNeighbours();
+    };
+
+    // Custom Coimbatore Stop
+    function addCustomStop(role) {
+      const val = document.getElementById('custom-loc-input').value.trim();
+      if (!val) return showToast(t('errCustomEmpty'), 'danger');
+      const preset = CBE_LOCATIONS.find((l) => l.name.toLowerCase() === val.toLowerCase());
+      const last = state.ride.stops[state.ride.stops.length - 1];
+      const lat = preset ? preset.lat : last.lat + 0.008;
+      const lng = preset ? preset.lng : last.lng + 0.008;
+      const existingIdx = state.ride.stops.findIndex((s) => s.name.toLowerCase().includes(val.toLowerCase()));
+      let targetIdx = existingIdx;
+      if (targetIdx === -1) {
+        const distAdd = Math.max(0.5, Number(haversineKm(last.lat, last.lng, lat, lng).toFixed(1)));
+        state.ride.stops.push({ id: uid('st'), name: preset ? preset.name : val, km: Number((Number(last.km) + distAdd).toFixed(1)), lat, lng });
+        targetIdx = state.ride.stops.length - 1;
+        saveState({ eventId: uid('ev_st') });
+      }
+      if (role === 'pickup') selectedPickupIdx = Math.min(targetIdx, state.ride.stops.length - 2);
+      else selectedDropIdx = Math.max(selectedPickupIdx + 1, targetIdx);
+      document.getElementById('custom-loc-input').value = '';
+      renderStopSelectors();
+      renderBookingEstimate();
+      updateMap();
+      showToast(`${val} → ${role}`, 'success');
+    }
+    document.getElementById('add-custom-pickup').onclick = () => addCustomStop('pickup');
+    document.getElementById('add-custom-drop').onclick = () => addCustomStop('drop');
+
+    // Automatic GPS + Nominatim
+    async function triggerGpsLocation() {
+      if (!navigator.geolocation) return showToast(t('errGpsDenied'), 'danger');
+      const box = document.getElementById('gps-confirm-box');
+      box.style.display = 'block';
+      box.textContent = 'Detecting GPS coordinates...';
+      try {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000, enableHighAccuracy: true }));
+        const { latitude: lat, longitude: lng } = pos.coords;
+        let label = 'GPS Location';
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+          const d = await r.json();
+          label = d.address?.suburb || d.address?.neighbourhood || d.address?.road || d.name || label;
+        } catch (_) {}
+        pendingGpsCandidate = { name: label, lat, lng };
+        box.innerHTML = `<strong>${escapeHtml(t('gpsDetected'))}:</strong> ${escapeHtml(label)} (${lat.toFixed(4)}, ${lng.toFixed(4)}) ` +
+          `<button type="button" class="btn btn-success btn-sm" style="margin-left:8px;" id="confirm-gps-btn">${escapeHtml(t('confirmGpsBtn'))}</button>`;
+        document.getElementById('confirm-gps-btn').onclick = () => {
+          const nearIdx = state.ride.stops.reduce((best, s, i) =>
+            haversineKm(lat, lng, s.lat, s.lng) < haversineKm(lat, lng, state.ride.stops[best].lat, state.ride.stops[best].lng) ? i : best, 0);
+          selectedPickupIdx = Math.min(nearIdx, state.ride.stops.length - 2);
+          state.ride.driverLoc = { lat, lng };
+          box.style.display = 'none';
+          saveState({ eventId: uid('ev_gps') });
+          if (map) map.setView([lat, lng], 14);
+        };
+      } catch (_) {
+        box.style.display = 'none';
+        showToast(t('errGpsDenied'), 'danger');
+      }
+    }
+    document.getElementById('btn-use-gps').onclick = triggerGpsLocation;
+    document.getElementById('map-gps-btn').onclick = triggerGpsLocation;
+
+    // Confirm Booking -> Opens OTP modal (does NOT deduct seat yet!)
+    document.getElementById('confirm-booking-btn').onclick = () => {
+      const occ = totalOccupiedSeats();
+      const left = state.ride.capacity - occ;
+      const reqSeats = partyWithFriends ? selectedSeatsReq : 1;
+      const name = document.getElementById('book-name').value.trim() || (bookingForMode === 'self' ? state.profile.name : '');
+      const phone = document.getElementById('book-phone').value.trim() || (bookingForMode === 'self' ? state.profile.phone : '');
+
+      if (left <= 0) return showToast(t('errRideFull'), 'danger');
+      if (reqSeats > left) return showToast(t('errSeatsExceeded', { req: reqSeats, left }), 'danger');
+      if (selectedDropIdx <= selectedPickupIdx) return showToast(t('errInvalidDrop'), 'danger');
+      if (!name) return showToast(t('errInvalidName'), 'danger');
+      if (!INDIAN_PHONE_RE.test(phone)) return showToast(t('errInvalidPhone'), 'danger');
+
+      openOtpModal({
+        id: uid('rider'),
+        name,
+        phone,
+        bookingFor: bookingForMode,
+        pickupIdx: selectedPickupIdx,
+        dropIdx: selectedDropIdx,
+        seats: reqSeats,
+      });
+    };
+
+    // Driver Controls
+    document.getElementById('drv-add-stop-btn').onclick = () => {
+      const last = state.ride.stops[state.ride.stops.length - 1];
+      state.ride.stops.push({ id: uid('st'), name: 'Stop ' + state.ride.stops.length, km: Number(last.km) + 2, lat: last.lat + 0.008, lng: last.lng + 0.01 });
+      renderDriverPanel();
+    };
+    document.getElementById('drv-save-ride-btn').onclick = () => {
+      const vType = document.getElementById('drv-vehicle-select').value;
+      const fare = Number(document.getElementById('drv-fare-input').value);
+      const spec = VEH_SPECS[vType];
+      if (totalOccupiedSeats() > spec.maxSeats) return showToast(t('errSeatsExceeded', { req: totalOccupiedSeats(), left: spec.maxSeats }), 'danger');
+      if (!Number.isFinite(fare) || fare < 20) return showToast('Enter a valid total fare (₹20+).', 'danger');
+
+      document.querySelectorAll('#drv-stops-editor [data-sfield="name"]').forEach((inp) => {
+        const i = Number(inp.getAttribute('data-sidx'));
+        if (state.ride.stops[i]) state.ride.stops[i].name = inp.value.trim() || state.ride.stops[i].name;
+      });
+      document.querySelectorAll('#drv-stops-editor [data-sfield="km"]').forEach((inp) => {
+        const i = Number(inp.getAttribute('data-sidx'));
+        if (state.ride.stops[i]) state.ride.stops[i].km = Math.max(0, Number(inp.value) || 0);
+      });
+      state.ride.vehicleType = vType;
+      state.ride.capacity = spec.maxSeats;
+      state.ride.totalFare = Math.round(fare);
+      addNotification('notifDriverUpdated', 'notifDriverUpdated', {}, uid('ev_drv'));
+      showToast(t('savedSuccess'), 'success');
+      saveState({ eventId: uid('ev_drv') });
+    };
+
+    // Map toolbar
+    document.getElementById('map-zoom-in').onclick = () => map?.zoomIn();
+    document.getElementById('map-zoom-out').onclick = () => map?.zoomOut();
+    document.getElementById('map-fit-btn').onclick = fitMapStops;
+    document.getElementById('map-recenter-btn').onclick = fitMapStops;
+    document.getElementById('map-fs-btn').onclick = () => {
+      const box = document.getElementById('map-box');
+      const isFs = box.classList.toggle('fullscreen');
+      document.getElementById('map-fs-btn').textContent = isFs ? t('exitFullscreen') : t('fullscreen');
+      setTimeout(() => map?.invalidateSize(), 150);
+    };
+
+    // Demo Buttons
+    function stopAutoDemo() {
+      autoDemoTimers.forEach((id) => clearTimeout(id));
+      autoDemoTimers = [];
+    }
+    document.getElementById('demo-add-b').onclick = () => {
+      if (state.ride.riders.some((r) => r.name === 'Passenger B')) return showToast('Passenger B is already in the ride.', 'orange');
+      const res = commitConfirmedRider({ id: 'rider_b', name: 'Passenger B', phone: '9840222333', pickupIdx: 1, dropIdx: state.ride.stops.length - 1, seats: 1 }, uid('ev_demo_b'));
+      if (!res.ok) showToast(res.error, 'danger');
+    };
+    document.getElementById('demo-add-c').onclick = () => {
+      if (state.ride.riders.some((r) => r.name === 'Passenger C')) return showToast('Passenger C is already in the ride.', 'orange');
+      const res = commitConfirmedRider({ id: 'rider_c', name: 'Passenger C', phone: '9840333444', pickupIdx: 2, dropIdx: state.ride.stops.length - 1, seats: 1 }, uid('ev_demo_c'));
+      if (!res.ok) showToast(res.error, 'danger');
+    };
+    document.getElementById('demo-auto-start').onclick = () => {
+      stopAutoDemo();
+      showToast(t('demoAutoRunning'), 'orange');
+      autoDemoTimers.push(setTimeout(() => {
+        if (totalOccupiedSeats() < state.ride.capacity && !state.ride.riders.some((r) => r.name === 'Passenger B')) {
+          commitConfirmedRider({ id: 'rider_b', name: 'Passenger B', phone: '9840222333', pickupIdx: 1, dropIdx: state.ride.stops.length - 1, seats: 1 }, uid('ev_auto_b'));
+        }
+      }, 5000));
+      autoDemoTimers.push(setTimeout(() => {
+        if (totalOccupiedSeats() < state.ride.capacity && !state.ride.riders.some((r) => r.name === 'Passenger C')) {
+          commitConfirmedRider({ id: 'rider_c', name: 'Passenger C', phone: '9840333444', pickupIdx: 2, dropIdx: state.ride.stops.length - 1, seats: 1 }, uid('ev_auto_c'));
+        }
+        showToast(t('demoAutoDone'), 'success');
+      }, 10000));
+    };
+    document.getElementById('demo-reset').onclick = () => {
+      stopAutoDemo();
+      const lang = state.language;
+      const role = state.role;
+      state = createDefaultState();
+      state.language = lang;
+      state.role = role;
+      selectedPickupIdx = 0;
+      selectedDropIdx = state.ride.stops.length - 1;
+      saveState({ eventId: uid('ev_reset') });
+      fetchWeather();
+      showToast('Demo ride reset.', 'orange');
+    };
+
+    // Safety & Profile
+    document.getElementById('save-ec-btn').onclick = () => {
+      const next = [];
+      for (let i = 0; i < 3; i++) {
+        const name = document.querySelector(`[data-ec-name="${i}"]`).value.trim();
+        const phone = document.querySelector(`[data-ec-phone="${i}"]`).value.trim();
+        if (phone && !INDIAN_PHONE_RE.test(phone)) return showToast(`Contact ${i + 1}: ` + t('errInvalidPhone'), 'danger');
+        next.push({ name, phone });
+      }
+      state.emergencyContacts = next;
+      state.shareLiveLocation = document.getElementById('share-live-toggle').checked;
+      saveState(null);
+      showToast(t('savedSuccess'), 'success');
+    };
+
+    document.getElementById('save-profile-btn').onclick = () => {
+      const name = document.getElementById('profile-name').value.trim();
+      const phone = document.getElementById('profile-phone').value.trim();
+      if (!name) return showToast(t('errInvalidName'), 'danger');
+      if (phone && !INDIAN_PHONE_RE.test(phone)) return showToast(t('errInvalidPhone'), 'danger');
+      state.profile = { name, phone };
+      saveState(null);
+      showToast(t('savedSuccess'), 'success');
+    };
+
+    document.getElementById('top-sos-btn').onclick = openSosModal;
+    document.getElementById('safety-sos-btn').onclick = openSosModal;
+    document.getElementById('sos-reopen-btn').onclick = openSosModal;
+    document.getElementById('sos-close-btn').onclick = () => document.getElementById('sos-modal').classList.remove('open');
+    document.getElementById('sos-cancel-banner-btn').onclick = deactivateSos;
+
+    document.getElementById('weather-refresh-btn').onclick = fetchWeather;
+
+    /* Expose pure calculator for direct inspection/testing */
+    window.YAATRI_FARESHARE = { calculateSegmentFares, computeJourneyNeighbours };
+
+    /* ==================== BOOT ==================== */
+    if (state.role === 'driver') {
+      document.getElementById('role-driver').classList.add('active');
+      document.getElementById('role-passenger').classList.remove('active');
+    }
+    renderAll();
+    initMap();
+    fetchWeather();
+    setInterval(fetchWeather, 10 * 60 * 1000);
+  })();
+  </script>
+</body>
+</html>

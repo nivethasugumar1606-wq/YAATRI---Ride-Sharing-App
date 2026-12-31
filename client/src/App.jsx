@@ -15,8 +15,6 @@ import AiCompanion from './components/AiCompanion';
 
 import LandingPage from './pages/LandingPage';
 import BookRidePage from './pages/BookRidePage';
-import AvailableRidesPage from './pages/AvailableRidesPage';
-import CoRiderMatchingPage from './pages/CoRiderMatchingPage';
 import LiveTrackingPage from './pages/LiveTrackingPage';
 import SafetyCentrePage from './pages/SafetyCentrePage';
 import WeatherIntelligencePage from './pages/WeatherIntelligencePage';
@@ -42,8 +40,6 @@ export default function App() {
                     <Routes>
                       <Route path="/" element={<LandingPage />} />
                       <Route path="/book" element={<BookRidePage />} />
-                      <Route path="/available" element={<AvailableRidesPage />} />
-                      <Route path="/matching" element={<CoRiderMatchingPage />} />
                       <Route path="/tracking" element={<LiveTrackingPage />} />
                       <Route path="/track/:token" element={<LiveTrackingPage />} />
                       <Route path="/safety" element={<SafetyCentrePage />} />

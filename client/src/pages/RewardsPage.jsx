@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Award, Gift, Shield, Users, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
@@ -14,6 +15,7 @@ const MILESTONE_CATALOG = [
 
 export default function RewardsPage() {
   const { user, openAuthModal } = useAuth();
+  const { t } = useLanguage();
   const { showToast } = useToast();
   const [data, setData] = useState({ rewardPoints: 0, rewards: [] });
   const [busy, setBusy] = useState(false);
@@ -56,9 +58,9 @@ export default function RewardsPage() {
     <div className="container page-shell">
       <div className="section-head">
         <div>
-          <span className="pill pill-orange" style={{ marginBottom: 6 }}><Award size={12} /> Loyalty Programme</span>
-          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>Rewards & Loyalty</h1>
-          <p className="section-sub">Earn points for safe riding and shared journeys. 10 points = ₹1 demo wallet credit.</p>
+          <span className="pill pill-orange" style={{ marginBottom: 6 }}><Award size={12} /> {t('navRewards')}</span>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>{t('rewardsTitle')}</h1>
+          <p className="section-sub">{t('rewardsSub')}</p>
         </div>
       </div>
 

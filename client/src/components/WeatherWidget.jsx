@@ -1,9 +1,11 @@
 import React from 'react';
 import { Droplets, Wind, RefreshCw, Sparkles, Clock } from 'lucide-react';
 import { useRide } from '../context/RideContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function WeatherWidget({ compact = false }) {
   const { weather, weatherLoading, fetchWeather } = useRide();
+  const { t } = useLanguage();
 
   if (!weather) {
     return (
@@ -43,7 +45,7 @@ export default function WeatherWidget({ compact = false }) {
           onClick={() => fetchWeather(true)}
           disabled={weatherLoading}
         >
-          <RefreshCw size={14} /> {weatherLoading ? 'Refreshing...' : 'Refresh Weather'}
+          <RefreshCw size={14} /> {weatherLoading ? t('loading') : t('refresh')}
         </button>
       </div>
     );

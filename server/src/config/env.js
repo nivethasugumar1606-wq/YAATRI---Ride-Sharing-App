@@ -20,4 +20,9 @@ export const env = {
   nominatimBaseUrl: process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org',
   nominatimUserAgent: process.env.NOMINATIM_USER_AGENT || 'Yaatri2MobilityPlatform/2.0 (support@yaatri.in)',
   paymentMode: process.env.PAYMENT_MODE || 'demo',
+  razorpayKeyId: (process.env.RAZORPAY_KEY_ID || '').trim(),
+  razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET || '').trim(),
+  smtpHost: (process.env.SMTP_HOST || '').trim(),
+  smtpUser: (process.env.SMTP_USER || '').trim(),
+  smtpPass: (process.env.SMTP_PASS || '').trim(),
 };

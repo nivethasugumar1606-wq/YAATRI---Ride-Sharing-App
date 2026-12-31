@@ -7,7 +7,7 @@ import { LANGUAGE_OPTIONS } from '../data/translations';
 
 export default function ProfilePage() {
   const { user, emergencyContacts, logout, openAuthModal } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   if (!user) {
     return (
@@ -34,33 +34,33 @@ export default function ProfilePage() {
             <p style={{ fontSize: '0.88rem', color: '#4A3C30' }}>{user.email} · {user.phone}</p>
           </div>
         </div>
-        <button className="btn btn-outline" onClick={logout}><LogOut size={16} /> Logout</button>
+        <button className="btn btn-outline" onClick={logout}><LogOut size={16} /> {t('logout')}</button>
       </div>
 
       <div className="grid-3">
         <Link to="/trips" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark"><MapPin size={18} /></div>
-          <div><h3>My Trips</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>History, scheduled & favourites</p></div>
+          <div><h3>{t('navTrips')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{t('tripsSub')}</p></div>
         </Link>
         <Link to="/safety" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark" style={{ background: 'var(--emergency)' }}><Shield size={18} /></div>
-          <div><h3>Safety Centre</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{emergencyContacts.length}/3 contacts saved</p></div>
+          <div><h3>{t('safetyTitle')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{emergencyContacts.length}/3 contacts saved</p></div>
         </Link>
         <Link to="/wallet" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark" style={{ background: '#171717' }}><Wallet size={18} /></div>
-          <div><h3>My Wallet</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>Balance & demo transactions</p></div>
+          <div><h3>{t('walletTitle')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{t('payDemo')}</p></div>
         </Link>
         <Link to="/rewards" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark" style={{ background: 'var(--success)' }}><Award size={18} /></div>
-          <div><h3>Rewards & Loyalty</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>Redeem earned points</p></div>
+          <div><h3>{t('rewardsTitle')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{t('rewardsSub')}</p></div>
         </Link>
         <Link to="/driver" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark"><LayoutDashboard size={18} /></div>
-          <div><h3>Driver Dashboard</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>Driver role portal</p></div>
+          <div><h3>{t('driverDashTitle')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{t('navDriver')}</p></div>
         </Link>
         <Link to="/admin" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="brand-mark" style={{ background: '#3F3A36' }}><LayoutDashboard size={18} /></div>
-          <div><h3>Admin Dashboard</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>Admin role portal</p></div>
+          <div><h3>{t('adminDashTitle')}</h3><p style={{ fontSize: '0.82rem', color: 'var(--text-2)' }}>{t('navAdmin')}</p></div>
         </Link>
       </div>
 

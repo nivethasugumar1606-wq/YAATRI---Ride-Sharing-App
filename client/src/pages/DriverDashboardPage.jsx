@@ -2,12 +2,14 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Shield, Car, Star, Navigation, CheckCircle2, Power } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useRide } from '../context/RideContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
 export default function DriverDashboardPage() {
   const { user, openAuthModal } = useAuth();
   const { setSosModalOpen } = useRide();
+  const { t } = useLanguage();
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -94,7 +96,7 @@ export default function DriverDashboardPage() {
             <Power size={16} /> {driver.is_online ? 'ONLINE' : 'OFFLINE'}
           </button>
           <button className="btn btn-sos" onClick={() => setSosModalOpen(true)}>
-            <Shield size={16} /> Driver SOS
+            <Shield size={16} /> {t('emergencySos')}
           </button>
         </div>
       </div>

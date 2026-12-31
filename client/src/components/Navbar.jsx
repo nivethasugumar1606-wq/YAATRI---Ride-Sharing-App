@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bell, Car, Shield, Users, Compass, CloudSun, Wallet, Award, User, LogOut,
+  Bell, Car, Shield, CloudSun, Wallet, Award, User, LogOut,
   Home, MapPin, LayoutDashboard, Navigation, Globe, Menu, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -31,13 +31,11 @@ export function Navbar() {
   }, [user]);
 
   const navItems = [
-    { to: '/', label: 'Home' },
-    { to: '/book', label: t('bookRide') },
-    { to: '/available', label: 'Available' },
-    { to: '/matching', label: 'Co-Riders' },
-    { to: activeRide ? `/track/${activeRide.trackingToken}` : '/tracking', label: 'Track' },
-    { to: '/safety', label: 'Safety' },
-    { to: '/weather', label: 'Weather' },
+    { to: '/', label: t('navHome') },
+    { to: '/book', label: t('navBook') },
+    { to: activeRide ? `/track/${activeRide.trackingToken}` : '/tracking', label: t('navTrack') },
+    { to: '/safety', label: t('navSafety') },
+    { to: '/weather', label: t('navWeather') },
   ];
 
   const isActive = (to) => {
@@ -49,7 +47,7 @@ export function Navbar() {
     <header className="navbar">
       <div className="container navbar-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark">
+          <span className="brand-icon brand-mark">
             <Navigation size={20} strokeWidth={2.4} />
           </span>
           <span>
@@ -65,26 +63,26 @@ export function Navbar() {
           ))}
           {user && (
             <Link to="/trips" className={`nav-link ${isActive('/trips') ? 'active' : ''}`}>
-              My Trips
+              {t('navTrips')}
             </Link>
           )}
           {user?.role === 'driver' && (
             <Link to="/driver" className={`nav-link ${isActive('/driver') ? 'active' : ''}`}>
-              Driver
+              {t('navDriver')}
             </Link>
           )}
           {user?.role === 'admin' && (
             <Link to="/admin" className={`nav-link ${isActive('/admin') ? 'active' : ''}`}>
-              Admin
+              {t('navAdmin')}
             </Link>
           )}
         </nav>
 
         <div className="nav-actions">
           <button
-            className="btn btn-sos btn-sm hide-mobile"
+            className="btn btn-sos btn-sm"
             onClick={() => setSosModalOpen(true)}
-            title="Emergency SOS"
+            title={t('emergencySos')}
           >
             <Shield size={15} /> {t('sos')}
           </button>
@@ -104,19 +102,12 @@ export function Navbar() {
           </div>
 
           <div style={{ position: 'relative' }}>
-            <button
-              className="icon-btn"
-              onClick={() => setNotifOpen((v) => !v)}
-              aria-label="Notifications"
-            >
+            <button className="icon-btn" onClick={() => setNotifOpen((v) => !v)} aria-label="Notifications">
               <Bell size={18} />
               {user && unreadCount > 0 && <span className="notif-dot">{unreadCount}</span>}
             </button>
             {notifOpen && (
-              <NotificationPanel
-                onClose={() => setNotifOpen(false)}
-                onUnreadChange={setUnreadCount}
-              />
+              <NotificationPanel onClose={() => setNotifOpen(false)} onUnreadChange={setUnreadCount} />
             )}
           </div>
 
@@ -128,13 +119,13 @@ export function Navbar() {
                 </span>
                 <span>{user.fullName.split(' ')[0]}</span>
               </Link>
-              <button className="icon-btn" onClick={logout} title="Logout" aria-label="Logout">
+              <button className="icon-btn" onClick={logout} title={t('logout')} aria-label={t('logout')}>
                 <LogOut size={16} />
               </button>
             </div>
           ) : (
             <button className="btn btn-primary btn-sm" onClick={() => openAuthModal('login')}>
-              Login
+              {t('login')}
             </button>
           )}
 
@@ -150,7 +141,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Extra responsive quick drawer button for smaller screens */}
       <style>{`
         @media (max-width: 1080px) {
           #mobile-menu-trigger { display: grid !important; }
@@ -171,17 +161,15 @@ export function Navbar() {
           }}
         >
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-            <Link to="/book" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Car size={15} /> Book Ride</Link>
-            <Link to="/available" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Compass size={15} /> Available Rides</Link>
-            <Link to="/matching" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Users size={15} /> Co-Riders</Link>
-            <Link to="/weather" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><CloudSun size={15} /> Weather</Link>
-            <Link to="/safety" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Shield size={15} /> Safety Centre</Link>
-            <Link to="/wallet" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Wallet size={15} /> Wallet</Link>
-            <Link to="/rewards" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Award size={15} /> Rewards</Link>
-            <Link to="/trips" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><MapPin size={15} /> My Trips</Link>
-            <Link to="/profile" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><User size={15} /> Profile</Link>
-            <Link to="/driver" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><LayoutDashboard size={15} /> Driver Panel</Link>
-            <Link to="/admin" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><LayoutDashboard size={15} /> Admin Panel</Link>
+            <Link to="/book" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Car size={15} /> {t('navBook')}</Link>
+            <Link to="/weather" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><CloudSun size={15} /> {t('navWeather')}</Link>
+            <Link to="/safety" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Shield size={15} /> {t('navSafety')}</Link>
+            <Link to="/wallet" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Wallet size={15} /> {t('navWallet')}</Link>
+            <Link to="/rewards" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><Award size={15} /> {t('navRewards')}</Link>
+            <Link to="/trips" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><MapPin size={15} /> {t('navTrips')}</Link>
+            <Link to="/profile" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><User size={15} /> {t('navProfile')}</Link>
+            <Link to="/driver" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><LayoutDashboard size={15} /> {t('navDriver')}</Link>
+            <Link to="/admin" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)}><LayoutDashboard size={15} /> {t('navAdmin')}</Link>
             <button className="btn btn-sos btn-sm" onClick={() => { setMenuOpen(false); setSosModalOpen(true); }}><Shield size={15} /> {t('sos')}</button>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
@@ -200,11 +188,11 @@ export function Navbar() {
             </div>
             {user ? (
               <button className="btn btn-outline btn-sm" onClick={() => { logout(); setMenuOpen(false); }}>
-                <LogOut size={14} /> Logout
+                <LogOut size={14} /> {t('logout')}
               </button>
             ) : (
               <button className="btn btn-primary btn-sm" onClick={() => { setMenuOpen(false); openAuthModal('login'); }}>
-                Login / Signup
+                {t('login')}
               </button>
             )}
           </div>
@@ -216,13 +204,14 @@ export function Navbar() {
 
 export function MobileBottomNav() {
   const location = useLocation();
+  const { t } = useLanguage();
   const { activeRide } = useRide();
   const items = [
-    { to: '/', label: 'Home', icon: Home },
-    { to: '/book', label: 'Book', icon: Car },
-    { to: '/matching', label: 'Share', icon: Users },
-    { to: activeRide ? `/track/${activeRide.trackingToken}` : '/tracking', label: 'Track', icon: MapPin },
-    { to: '/profile', label: 'Profile', icon: User },
+    { to: '/', label: t('navHome'), icon: Home },
+    { to: '/book', label: t('navBook'), icon: Car },
+    { to: activeRide ? `/track/${activeRide.trackingToken}` : '/tracking', label: t('navTrack'), icon: MapPin },
+    { to: '/safety', label: t('navSafety'), icon: Shield },
+    { to: '/profile', label: t('navProfile'), icon: User },
   ];
 
   return (

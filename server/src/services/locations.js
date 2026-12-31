@@ -14,13 +14,9 @@ export const COIMBATORE_LOCATIONS = [
 ];
 
 export const VEHICLE_CATALOG = {
-  auto: { id: 'auto', name: 'Auto', capacity: 3, baseFare: 30, perKm: 13, perMin: 1.2, comfort: 6, ecoScore: 8.5, ecoRating: 'Eco Friendly', etaBase: 3, image: '/images/vehicle-auto.jpg' },
-  car: { id: 'car', name: 'Car', capacity: 4, baseFare: 50, perKm: 17, perMin: 1.8, comfort: 8, ecoScore: 7.0, ecoRating: 'Low Emission', etaBase: 4, image: '/images/vehicle-car.jpg' },
-  suv: { id: 'suv', name: 'SUV', capacity: 6, baseFare: 85, perKm: 24, perMin: 2.4, comfort: 9, ecoScore: 6.2, ecoRating: 'Hybrid Eco', etaBase: 6, image: '/images/vehicle-suv.jpg' },
-  taxi: { id: 'taxi', name: 'Taxi', capacity: 4, baseFare: 55, perKm: 18, perMin: 1.8, comfort: 8, ecoScore: 7.2, ecoRating: 'Standard CNG', etaBase: 5, image: '/images/vehicle-taxi.jpg' },
-  bike: { id: 'bike', name: 'Bike', capacity: 1, baseFare: 20, perKm: 8, perMin: 0.8, comfort: 6, ecoScore: 9.8, ecoRating: 'Zero Emission EV', etaBase: 2, image: '/images/vehicle-bike.jpg' },
-  van: { id: 'van', name: 'Van', capacity: 8, baseFare: 120, perKm: 29, perMin: 2.8, comfort: 9, ecoScore: 7.5, ecoRating: 'Shared Efficiency', etaBase: 8, image: '/images/vehicle-van.jpg' },
-  ev: { id: 'ev', name: 'EV', capacity: 4, baseFare: 60, perKm: 15, perMin: 1.5, comfort: 9, ecoScore: 9.6, ecoRating: 'Zero Emission EV', etaBase: 5, image: '/images/vehicle-ev.jpg' },
+  auto: { id: 'auto', name: 'Auto', capacity: 3, baseFare: 30, perKm: 13, perMin: 1.2, comfort: 7, ecoScore: 8.6, ecoRating: 'Eco Friendly', etaBase: 3, image: '/images/vehicle-auto.jpg' },
+  car: { id: 'car', name: 'Car', capacity: 4, baseFare: 50, perKm: 17, perMin: 1.8, comfort: 8, ecoScore: 7.4, ecoRating: 'Low Emission', etaBase: 4, image: '/images/vehicle-car.jpg' },
+  suv: { id: 'suv', name: 'SUV', capacity: 6, baseFare: 85, perKm: 24, perMin: 2.4, comfort: 9, ecoScore: 6.5, ecoRating: 'Group Comfort', etaBase: 6, image: '/images/vehicle-suv.jpg' },
 };
 
 export function toRad(deg) {

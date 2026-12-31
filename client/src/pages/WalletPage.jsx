@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Wallet, Plus, ArrowDownLeft, ArrowUpRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
 export default function WalletPage() {
   const { user, openAuthModal } = useAuth();
+  const { t } = useLanguage();
   const { showToast } = useToast();
   const [data, setData] = useState({ wallet: { balance: 0, reward_points: 0 }, transactions: [] });
   const [amount, setAmount] = useState('500');
@@ -48,9 +50,9 @@ export default function WalletPage() {
     <div className="container page-shell">
       <div className="section-head">
         <div>
-          <span className="pill pill-orange" style={{ marginBottom: 6 }}>Sandbox / Demo Payments</span>
-          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>My Wallet</h1>
-          <p className="section-sub">Manage demo ride credits, payment history, and refund records.</p>
+          <span className="pill pill-orange" style={{ marginBottom: 6 }}>{t('payDemo')}</span>
+          <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)' }}>{t('walletTitle')}</h1>
+          <p className="section-sub">{t('walletSub')}</p>
         </div>
       </div>
 

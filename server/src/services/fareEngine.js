@@ -90,7 +90,7 @@ export function calculateFareQuote({
   const potentialSharedSaving = Math.round(soloTotal * 0.34);
 
   return {
-    estimateLabel: 'Estimated Fare (Final confirmed upon driver completion)',
+    estimateLabel: 'Estimated Fare (Final confirmed on invoice)',
     vehicleType: spec.id,
     vehicleName: spec.name,
     capacity: effectiveCap,
@@ -115,9 +115,11 @@ export function calculateFareQuote({
       perPersonEstimate,
     },
     smartInsight:
-      spec.id === 'bike'
-        ? 'Bike is the fastest solo commute. Switch to Auto/Car/EV to share costs with co-riders.'
-        : `Sharing this ${spec.name} with 2 compatible passengers could reduce your estimated cost by about ₹${potentialSharedSaving}.`,
+      spec.id === 'auto'
+        ? 'AUTO (₹30 base + ₹13/km) is the best value for up to 3 passengers across city routes.'
+        : spec.id === 'car'
+        ? 'CAR (₹50 base + ₹17/km) gives AC comfort for up to 4 passengers.'
+        : 'SUV (₹85 base + ₹24/km) comfortably seats up to 6 passengers with extra luggage space.',
     vehicleComparison,
   };
 }

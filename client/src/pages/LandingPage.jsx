@@ -1,315 +1,374 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  MapPin, Navigation, Shield, Users, Sparkles, ArrowRight, ChevronDown,
-  Leaf, Clock, Star, CheckCircle2,
+  ShieldAlert, ArrowRight, Sparkles, Bot, Send, MapPin, MessageCircle, Shield, CheckCircle2,
 } from 'lucide-react';
 import { useRide } from '../context/RideContext';
 import { useLanguage } from '../context/LanguageContext';
-import { VEHICLES } from '../data/vehicles';
-import { HOW_IT_WORKS, WHY_CHOOSE, TESTIMONIALS, FAQS } from '../data/content';
+import { apiRequest } from '../services/api';
 import WeatherWidget from '../components/WeatherWidget';
 
 export default function LandingPage() {
-  const { rideState, setPickupByName, setDestByName, allAreas, weather, setSosModalOpen } = useRide();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-  const [openFaq, setOpenFaq] = useState(0);
+  const { rideState, healthInfo, setSosModalOpen } = useRide();
+  const { language, t } = useLanguage();
+  const companionRef = useRef(null);
+  const chatEndRef = useRef(null);
+
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [modeNotice, setModeNotice] = useState('');
+
+  useEffect(() => {
+    setMessages([{ role: 'assistant', text: t('companionGreeting') }]);
+  }, [language, t]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, busy]);
+
+  async function sendCompanion(text) {
+    const msg = String(text ?? input).trim();
+    if (!msg || busy) return;
+    setInput('');
+    const nextHistory = [...messages, { role: 'user', text: msg }];
+    setMessages(nextHistory);
+    setBusy(true);
+    try {
+      const data = await apiRequest('/ai/chat', {
+        method: 'POST',
+        body: {
+          message: msg,
+          history: nextHistory,
+          context: {
+            partySize: rideState.partySize,
+            vehicleMode: rideState.vehicleMode,
+            pickupArea: rideState.pickupArea,
+            destArea: rideState.destArea,
+            language,
+          },
+        },
+      });
+      setModeNotice(data.notice || '');
+      setMessages((prev) => [...prev, { role: 'assistant', text: data.reply }]);
+    } catch (err) {
+      setMessages((prev) => [...prev, { role: 'assistant', text: err.message }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const quickPrompts = [t('qp1'), t('qp2'), t('qp3'), t('qp4'), t('qp5')];
 
   return (
-    <div className="container" style={{ paddingBottom: 32 }}>
-      {/* Hero Section */}
-      <motion.section
-        className="hero-wrap"
-        initial={{ opacity: 0, y: 14 }}
+    <div className="container" style={{ paddingBottom: 40 }}>
+      {/* TOP EMERGENCY SOS STRIP — IMMEDIATELY VISIBLE WITHOUT SCROLLING */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
+        transition={{ duration: 0.3 }}
+        style={{
+          marginTop: 14,
+          background: '#FFFFFF',
+          border: '1.5px solid #F7C7C6',
+          borderRadius: 18,
+          padding: '12px 18px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+          boxShadow: 'var(--shadow-sm)',
+        }}
       >
-        <div className="hero-grid">
-          <div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span className="pill" style={{ background: 'rgba(255,255,255,0.88)', color: '#171717' }}>
-                <MapPin size={13} color="#E87519" /> Coimbatore • Live Smart Mobility
-              </span>
-              <span className="pill" style={{ background: '#171717', color: '#fff' }}>
-                <Sparkles size={12} color="#F28B24" /> AI Co-Rider Matching
-              </span>
-            </div>
-
-            <h1 className="hero-title">{t('heroTitle')}</h1>
-            <p className="hero-subtitle">{t('heroSubtitle')}</p>
-
-            <div style={{ display: 'flex', gap: 12, marginTop: 22, flexWrap: 'wrap' }}>
-              <Link to="/book" className="btn btn-primary btn-lg">
-                {t('bookYourRide')} <ArrowRight size={18} />
-              </Link>
-              <Link to="/matching" className="btn btn-outline btn-lg" style={{ background: 'rgba(255,255,255,0.9)' }}>
-                {t('exploreSmartTravel')}
-              </Link>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 22 }}>
-              <div style={{ background: 'rgba(255,255,255,0.82)', borderRadius: 16, padding: '10px 12px' }}>
-                <div style={{ fontWeight: 800, fontSize: '1.25rem' }}>7 Types</div>
-                <div style={{ fontSize: '0.76rem', color: '#4A3B2D' }}>Auto, Car, SUV, EV & more</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.82)', borderRadius: 16, padding: '10px 12px' }}>
-                <div style={{ fontWeight: 800, fontSize: '1.25rem' }}>Up to 34%</div>
-                <div style={{ fontSize: '0.76rem', color: '#4A3B2D' }}>Est. shared-ride savings</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.82)', borderRadius: 16, padding: '10px 12px' }}>
-                <div style={{ fontWeight: 800, fontSize: '1.25rem' }}>3-Contact</div>
-                <div style={{ fontSize: '0.76rem', color: '#4A3B2D' }}>Safety & SOS workflow</div>
-              </div>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 42, height: 42, borderRadius: 13, background: 'var(--emergency-bg)', color: 'var(--emergency)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+            <ShieldAlert size={22} />
           </div>
-
           <div>
-            <div className="hero-image-card">
-              <img src="/images/hero-mobility.jpg" alt="Modern electric SUV and auto-rickshaw in warm golden hour light" />
-              <div className="hero-float-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: '1.6rem' }}>{weather?.emoji || '⛅'}</span>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>
-                      {weather ? `${Math.round(weather.temperatureC)}°C • ${weather.condition}` : 'Coimbatore Weather'}
-                    </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-2)' }}>
-                      {weather?.recommendation ? weather.recommendation.slice(0, 62) + '...' : 'Live smart weather advisory'}
-                    </div>
-                  </div>
-                </div>
-                <span className="pill pill-success" style={{ flexShrink: 0 }}><span className="pulse-dot" /> Active</span>
-              </div>
-            </div>
+            <div style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--emergency)' }}>{t('emergencySos')}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-2)' }}>{t('sosTopSub')}</div>
           </div>
         </div>
+        <button
+          className="btn btn-sos btn-lg"
+          onClick={() => setSosModalOpen(true)}
+          style={{ padding: '11px 22px' }}
+        >
+          <ShieldAlert size={18} /> {t('emergencySos')}
+        </button>
+      </motion.div>
 
-        {/* Attractive Quick Booking Search Interface */}
-        <div className="hero-search-card">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 12, alignItems: 'end' }} className="hero-search-grid">
-            <div className="field">
-              <label>{t('pickup')}</label>
-              <select className="select" value={rideState.pickupArea} onChange={(e) => setPickupByName(e.target.value)}>
-                {allAreas.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label>{t('destination')}</label>
-              <select className="select" value={rideState.destArea} onChange={(e) => setDestByName(e.target.value)}>
-                {allAreas.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
-              </select>
-            </div>
-            <button className="btn btn-peach" onClick={() => navigate('/matching')}>
-              <Users size={16} /> Co-Riders
-            </button>
-            <button className="btn btn-primary" onClick={() => navigate('/book')}>
-              <Navigation size={16} /> Find Rides
+      {/* HERO SECTION (NO VEHICLE SHOWCASE / NO VEHICLE IMAGES) */}
+      <motion.section
+        className="hero-wrap"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.42 }}
+      >
+        <div style={{ maxWidth: 820, position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="pill" style={{ background: 'rgba(255,255,255,0.92)', color: '#171717' }}>
+              <MapPin size={13} color="#E87519" /> {t('heroBadge')}
+            </span>
+            <span className="pill" style={{ background: '#171717', color: '#fff' }}>
+              <Sparkles size={12} color="#F28B24" /> {healthInfo?.aiMode === 'live' ? t('aiLive') : t('aiDemo')}
+            </span>
+          </div>
+
+          <h1 className="hero-title">{t('heroTitle')}</h1>
+          <p className="hero-subtitle">{t('heroSubtitle')}</p>
+
+          <div style={{ display: 'flex', gap: 12, marginTop: 22, flexWrap: 'wrap' }}>
+            <Link to="/book" className="btn btn-primary btn-lg">
+              {t('bookYourRide')} <ArrowRight size={18} />
+            </Link>
+            <button
+              className="btn btn-outline btn-lg"
+              style={{ background: 'rgba(255,255,255,0.94)' }}
+              onClick={() => companionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              <MessageCircle size={18} color="#E87519" /> {t('chatWithCompanion')}
             </button>
           </div>
-          <style>{`
-            @media (max-width: 900px) {
-              .hero-search-grid { grid-template-columns: 1fr !important; }
-            }
-          `}</style>
+
+          <div className="grid-3" style={{ marginTop: 24, gap: 12 }}>
+            <div style={{ background: 'rgba(255,255,255,0.88)', borderRadius: 16, padding: '12px 14px' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>{t('statWizard')}</div>
+              <div style={{ fontSize: '0.78rem', color: '#4A3B2D' }}>{t('statWizardSub')}</div>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.88)', borderRadius: 16, padding: '12px 14px' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>{t('statVehicles')}</div>
+              <div style={{ fontSize: '0.78rem', color: '#4A3B2D' }}>{t('statVehiclesSub')}</div>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.88)', borderRadius: 16, padding: '12px 14px' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>{t('statSafety')}</div>
+              <div style={{ fontSize: '0.78rem', color: '#4A3B2D' }}>{t('statSafetySub')}</div>
+            </div>
+          </div>
         </div>
       </motion.section>
 
-      {/* Permanently visible live weather widget */}
+      {/* LIVE WEATHER STRIP */}
       <div style={{ marginTop: 18 }}>
         <WeatherWidget compact />
       </div>
 
-      {/* How Yaatri Works */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <span className="pill pill-orange" style={{ marginBottom: 8 }}>Simple 4-Step Flow</span>
-            <h2 className="section-title">How Yaatri Works</h2>
-            <p className="section-sub">From choosing your seat count to live Socket.IO tracking and post-ride rewards.</p>
-          </div>
-          <Link to="/book" className="btn btn-outline">Start Booking <ArrowRight size={15} /></Link>
-        </div>
-        <div className="grid-4">
-          {HOW_IT_WORKS.map((item) => (
-            <div key={item.step} className="card">
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1.6rem', color: 'var(--orange)' }}>{item.step}</span>
-              <h3 style={{ fontSize: '1.08rem', marginTop: 8 }}>{item.title}</h3>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', marginTop: 6 }}>{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* BIG, DEDICATED YAATRI SMART COMPANION AI SECTION */}
+      <motion.section
+        ref={companionRef}
+        className="section"
+        style={{ paddingTop: 32 }}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.1 }}
+      >
+        <div
+          className="card"
+          style={{
+            padding: 0,
+            overflow: 'hidden',
+            border: '1.5px solid #F3CFA9',
+            boxShadow: '0 20px 50px rgba(242, 139, 36, 0.12)',
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '0.88fr 1.12fr' }} className="companion-hero-grid">
+            {/* Left Engagement Panel */}
+            <div
+              style={{
+                background: 'linear-gradient(155deg, #FFF5EC 0%, #FFE4CC 100%)',
+                padding: 32,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 20,
+                borderRight: '1px solid #F3CFA9',
+              }}
+            >
+              <div>
+                <span className="pill pill-dark" style={{ marginBottom: 14 }}>
+                  <Sparkles size={13} color="#F28B24" /> {t('companionBadge')}
+                </span>
 
-      {/* Our Ride Services */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <span className="pill pill-muted" style={{ marginBottom: 8 }}>Fleet Options</span>
-            <h2 className="section-title">Our Ride Services</h2>
-            <p className="section-sub">Every vehicle card shows real capacity, eco rating, and estimated Coimbatore arrival time.</p>
-          </div>
-          <Link to="/available" className="btn btn-outline">View Availability</Link>
-        </div>
-        <div className="vehicle-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-          {VEHICLES.map((v) => (
-            <div key={v.id} className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="vehicle-img-wrap">
-                <img src={v.image} alt={v.name} loading="lazy" />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '1.08rem' }}>{v.name}</h3>
-                <span className="pill pill-orange">{v.capacity} {v.capacity === 1 ? 'seat' : 'seats'}</span>
-              </div>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-2)' }}>{v.tagline}</p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginTop: 'auto' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--success)', fontWeight: 600 }}><Leaf size={13} /> {v.ecoRating}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-2)' }}><Clock size={13} /> ~{v.etaMin} min</span>
-              </div>
-              <Link to={`/book?vehicle=${v.id}`} className="btn btn-primary btn-sm btn-full">Select {v.name}</Link>
-            </div>
-          ))}
-        </div>
-      </section>
+                {/* Large AI Assistant Illustration */}
+                <div
+                  style={{
+                    width: 112,
+                    height: 112,
+                    borderRadius: 30,
+                    background: 'linear-gradient(135deg, #F28B24 0%, #E87519 100%)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    boxShadow: '0 18px 36px rgba(242, 139, 36, 0.34)',
+                    marginBottom: 18,
+                    position: 'relative',
+                  }}
+                >
+                  <Bot size={58} color="#FFFFFF" strokeWidth={1.8} />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: -6,
+                      right: -6,
+                      width: 30,
+                      height: 30,
+                      borderRadius: '50%',
+                      background: '#269B68',
+                      border: '3px solid #FFF5EC',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <Sparkles size={13} color="#fff" />
+                  </span>
+                </div>
 
-      {/* Why Choose Yaatri */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <span className="pill pill-orange" style={{ marginBottom: 8 }}>Built Differently</span>
-            <h2 className="section-title">Why Choose Yaatri</h2>
-            <p className="section-sub">A full-stack safety-first mobility ecosystem, not a generic cab template.</p>
-          </div>
-        </div>
-        <div className="grid-3">
-          {WHY_CHOOSE.map((w) => (
-            <div key={w.title} className="card">
-              <div style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--peach)', color: 'var(--orange-deep)', display: 'grid', placeItems: 'center', marginBottom: 12 }}>
-                <CheckCircle2 size={20} />
-              </div>
-              <h3 style={{ fontSize: '1.05rem' }}>{w.title}</h3>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', marginTop: 6 }}>{w.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+                <h2 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)', fontWeight: 800 }}>
+                  {t('companionTitle')}
+                </h2>
+                <p style={{ marginTop: 10, color: '#4B3A2C', fontSize: '0.96rem', lineHeight: 1.6 }}>
+                  {t('companionSubtitle')}
+                </p>
 
-      {/* Smart Co-Rider Matching Spotlight */}
-      <section className="section">
-        <div className="card card-peach" style={{ padding: 30 }}>
-          <div className="grid-2" style={{ alignItems: 'center', gap: 24 }}>
-            <div>
-              <span className="pill pill-dark" style={{ marginBottom: 10 }}><Sparkles size={12} color="#F28B24" /> AI Smart Matching</span>
-              <h2 className="section-title">Smart Co-Rider Matching</h2>
-              <p style={{ color: '#4A3C30', marginTop: 10, fontSize: '0.98rem' }}>
-                Stop paying full solo fare when neighbours are headed down Avinashi Road or toward Saravanampatti. We calculate route heading, pickup proximity, and detour ratio—showing only privacy-safe initials until booking confirmation.
-              </p>
-              <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-                <Link to="/matching" className="btn btn-primary">{t('findCoRidersAndBook')}</Link>
-                <Link to="/book" className="btn btn-outline">Estimate My Fare</Link>
+                <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.86rem', color: '#3E3024' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CheckCircle2 size={16} color="#269B68" /> {t('statWizard')} · {t('statVehicles')}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CheckCircle2 size={16} color="#269B68" /> English, தமிழ், हिंदी & Tanglish</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Shield size={16} color="#E87519" /> {healthInfo?.aiMode === 'live' ? t('aiLive') : t('aiDemo')}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {quickPrompts.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    style={{ background: '#fff', fontSize: '0.78rem', whiteSpace: 'normal', textAlign: 'left' }}
+                    onClick={() => sendCompanion(q)}
+                  >
+                    {q}
+                  </button>
+                ))}
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[
-                { initials: 'PR', route: 'Gandhipuram → Airport', score: '94% Match', save: 'Save ~₹88' },
-                { initials: 'DM', route: 'RS Puram → Saravanampatti', score: '89% Match', save: 'Save ~₹76' },
-                { initials: 'AS', route: 'Railway Station → Peelamedu', score: '84% Match', save: 'Save ~₹52' },
-              ].map((m) => (
-                <div key={m.initials} className="card card-tight" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 12, background: '#171717', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800 }}>
-                      {m.initials}
+
+            {/* Right Interactive Large Chat Interface */}
+            <div style={{ display: 'flex', flexDirection: 'column', height: 500, background: '#FFFFFF' }}>
+              <div
+                style={{
+                  padding: '14px 18px',
+                  background: '#171717',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 34, height: 34, borderRadius: 11, background: 'var(--orange)', display: 'grid', placeItems: 'center' }}>
+                    <Bot size={18} />
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{t('companionTitle')}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#D6CFC7' }}>
+                      {modeNotice || (healthInfo?.aiMode === 'live' ? 'Powered by Gemini AI' : t('aiDemo'))}
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{m.route}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>Privacy-safe profile • Sample corridor</div>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span className="pill pill-success">{m.score}</span>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--orange-deep)', fontWeight: 700, marginTop: 3 }}>{m.save}</div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Safety Features */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <span className="pill pill-danger" style={{ marginBottom: 8 }}><Shield size={12} /> Passenger Protection</span>
-            <h2 className="section-title">Safety Features</h2>
-            <p className="section-sub">Honest, transparent safety tools built into every step of your trip.</p>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Link to="/safety" className="btn btn-outline">Open Safety Centre</Link>
-            <button className="btn btn-sos" onClick={() => setSosModalOpen(true)}><Shield size={15} /> Test SOS Flow</button>
-          </div>
-        </div>
-        <div className="grid-3">
-          <div className="card">
-            <h3 style={{ fontSize: '1.04rem' }}>3 Required Emergency Contacts</h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', marginTop: 6 }}>Store and validate up to 3 Indian mobile numbers with live-location sharing consent toggled ON by default.</p>
-          </div>
-          <div className="card">
-            <h3 style={{ fontSize: '1.04rem' }}>Secure Token Tracking URLs</h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', marginTop: 6 }}>Every ride generates an unguessable tracking link shared only with your chosen recipients via share sheet or clipboard.</p>
-          </div>
-          <div className="card">
-            <h3 style={{ fontSize: '1.04rem' }}>One-Tap SOS Preparation</h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', marginTop: 6 }}>Captures GPS, builds a Google Maps link, and prepares user-initiated SMS/share messages without false dispatch claims.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Customer Testimonials */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">Customer Testimonials</h2>
-            <p className="section-sub">Feedback from everyday Coimbatore commuters (illustrative demo reviews).</p>
-          </div>
-        </div>
-        <div className="grid-3">
-          {TESTIMONIALS.map((tm) => (
-            <div key={tm.name} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'flex', gap: 3 }}>
-                {[1, 2, 3, 4, 5].map((s) => <Star key={s} size={15} fill="#F28B24" color="#F28B24" />)}
+                <span className="pill" style={{ background: 'rgba(38,155,104,0.22)', color: '#7BE0B2', borderColor: 'rgba(38,155,104,0.4)' }}>
+                  <span className="pulse-dot" /> Online
+                </span>
               </div>
-              <p style={{ fontSize: '0.92rem', color: 'var(--text)' }}>“{tm.quote}”</p>
-              <div style={{ marginTop: 'auto' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{tm.name}</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>{tm.role}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
 
-      {/* FAQ */}
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">Frequently Asked Questions</h2>
-            <p className="section-sub">Clear answers on matching, safety, fares, AI mode, and database storage.</p>
+              <div
+                style={{
+                  flex: 1,
+                  overflowY: 'auto',
+                  padding: 18,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                  background: 'var(--bg)',
+                }}
+              >
+                {messages.map((m, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    style={{
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                      maxWidth: '84%',
+                      padding: '12px 15px',
+                      borderRadius: m.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                      background: m.role === 'user' ? '#171717' : '#FFFFFF',
+                      color: m.role === 'user' ? '#FFFFFF' : 'var(--text)',
+                      border: m.role === 'user' ? 'none' : '1px solid var(--border)',
+                      boxShadow: 'var(--shadow-sm)',
+                      fontSize: '0.91rem',
+                      lineHeight: 1.55,
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    {m.text}
+                  </motion.div>
+                ))}
+                {busy && (
+                  <div
+                    style={{
+                      alignSelf: 'flex-start',
+                      padding: '10px 14px',
+                      borderRadius: '18px 18px 18px 4px',
+                      background: '#FFFFFF',
+                      border: '1px solid var(--border)',
+                      fontSize: '0.84rem',
+                      color: 'var(--text-2)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <span className="pulse-dot" style={{ background: 'var(--orange)', boxShadow: '0 0 0 4px rgba(242,139,36,0.2)' }} />
+                    {t('companionTyping')}
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendCompanion();
+                }}
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  padding: 14,
+                  background: '#FFFFFF',
+                  borderTop: '1px solid var(--border)',
+                }}
+              >
+                <input
+                  className="input"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={t('companionPlaceholder')}
+                />
+                <button type="submit" className="btn btn-orange" disabled={busy || !input.trim()}>
+                  <Send size={16} /> {t('companionSend')}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {FAQS.map((f, idx) => (
-            <div key={f.q} className="faq-item">
-              <button className="faq-q" onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}>
-                <span>{f.q}</span>
-                <ChevronDown size={18} style={{ transform: openFaq === idx ? 'rotate(180deg)' : 'none', transition: 'transform 0.18s ease', flexShrink: 0 }} />
-              </button>
-              {openFaq === idx && <div className="faq-a">{f.a}</div>}
-            </div>
-          ))}
-        </div>
-      </section>
+        <style>{`
+          @media (max-width: 960px) {
+            .companion-hero-grid { grid-template-columns: 1fr !important; }
+          }
+        `}</style>
+      </motion.section>
     </div>
   );
 }

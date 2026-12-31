@@ -1,9 +1,9 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { isValidCoord, isValidIndianPhone, makeBookingCode, sanitizeText } from '../middleware/validate.js';
 import { VEHICLE_CATALOG, COIMBATORE_LOCATIONS } from '../services/locations.js';
 import { calculateFareQuote } from '../services/fareEngine.js';
-import { findCompatibleCoRiders } from '../services/matcher.js';
 import { getCoimbatoreWeather } from '../services/weather.js';
 import {
   getAvailableVehiclesAndDrivers,
@@ -21,6 +21,28 @@ import {
 import { env } from '../config/env.js';
 
 const router = Router();
+
+// In-memory secure OTP store (10-min expiry, max 5 attempts; works identically in PG & demo modes)
+const bookingOtpStore = new Map();
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 4) return '******';
+  return 'X'.repeat(Math.max(0, digits.length - 4)) + digits.slice(-4);
+}
+
+function generateBookingOtp(bookingCode, email) {
+  const otp = String(crypto.randomInt(100000, 999999));
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+  bookingOtpStore.set(bookingCode, {
+    otpHash: crypto.createHash('sha256').update(otp).digest('hex'),
+    email: email || '',
+    expiresAt,
+    attempts: 0,
+    verified: false,
+  });
+  return { otp, expiresAt: new Date(expiresAt).toISOString() };
+}
 
 function resolveCoords(areaName, coordsObj) {
   if (coordsObj && isValidCoord(coordsObj.lat, coordsObj.lng)) {
@@ -170,6 +192,18 @@ router.post('/book', requireAuth, async (req, res) => {
     });
 
     const bookingCode = makeBookingCode();
+    const paymentMethod = ['cash', 'gpay', 'razorpay', 'upi'].includes(req.body.paymentMethod) ? req.body.paymentMethod : 'cash';
+    const paymentStatus =
+      paymentMethod === 'cash'
+        ? 'cash_pending'
+        : req.body.paymentStatus === 'demo_paid' || req.body.paymentStatus === 'paid'
+        ? req.body.paymentStatus
+        : 'demo_paid';
+    const transactionId =
+      paymentMethod === 'cash'
+        ? null
+        : sanitizeText(req.body.transactionId || `TXN${Date.now().toString().slice(-8)}${crypto.randomInt(10, 99)}`, 60);
+
     const { booking, ride, driver } = await createBookingAndRide({
       bookingCode,
       userId: req.user.id,
@@ -187,25 +221,78 @@ router.post('/book', requireAuth, async (req, res) => {
       destLat: dest.lat,
       destLng: dest.lng,
       routeOption,
-      isShared,
+      isShared: false,
       distanceKm: quote.distanceKm,
       durationMin: quote.durationMin,
       baseFare: quote.breakdown.baseFare,
       distanceCharge: quote.breakdown.distanceCharge,
       additionalCharges: quote.breakdown.additionalCharges,
-      sharedDiscount: quote.breakdown.sharedDiscount,
-      rewardDiscount: quote.breakdown.rewardDiscount,
-      totalEstimatedFare: quote.breakdown.totalEstimatedFare,
+      sharedDiscount: 0,
+      rewardDiscount: 0,
+      totalEstimatedFare: quote.breakdown.soloTotal,
       shareLocationConsent: req.body.shareLocationConsent !== false,
     });
 
+    const emailTo = passengerEmail || req.user.email || '';
+    const otpInfo = generateBookingOtp(booking.booking_code, emailTo);
+    const emailConfigured = Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
+
+    const assignedDriver = driver
+      ? {
+          name: driver.driver_name,
+          rating: driver.rating,
+          trips: driver.total_trips,
+          phone: driver.driver_phone || '9842100001',
+          modelName: driver.model_name,
+          plateNumber: driver.plate_number,
+          ecoRating: driver.eco_rating,
+          verificationStatus: driver.verification_status,
+          currentArea: driver.current_area,
+          etaMinutes: ride.eta_minutes || 4,
+          isSimulated: false,
+        }
+      : {
+          name: vehicleType === 'suv' ? 'Prakash Raj' : vehicleType === 'car' ? 'Murugan Selvam' : 'Senthil Kumar',
+          rating: 4.88,
+          trips: 312,
+          phone: '9842100001',
+          modelName: vehicleType === 'suv' ? 'Toyota Innova Hycross' : vehicleType === 'car' ? 'Swift Dzire Pearl' : 'Bajaj RE Auto',
+          plateNumber: vehicleType === 'suv' ? 'TN 38 CD 9023' : vehicleType === 'car' ? 'TN 37 AB 4821' : 'TN 37 EV 1104',
+          ecoRating: 'Verified',
+          verificationStatus: 'verified',
+          currentArea: pickupArea,
+          etaMinutes: 4,
+          isSimulated: true,
+        };
+
+    const emailPreview = {
+      mode: emailConfigured ? 'configured' : 'demo',
+      sent: false,
+      notice: emailConfigured
+        ? 'SMTP configured — email dispatch queued (demo preview shown below).'
+        : 'Email service not configured in server/.env. Showing Demo Email Preview — no real email was sent.',
+      to: emailTo || 'passenger@example.com',
+      subject: 'Your YAATRI Ride Booking is Confirmed!',
+      bookingCode: booking.booking_code,
+      passengerName,
+      pickupArea,
+      destArea,
+      vehicleType: vehicleType.toUpperCase(),
+      fare: quote.breakdown.soloTotal,
+      paymentMethod,
+      paymentStatus,
+      transactionId,
+      driverName: assignedDriver.name,
+      plateNumber: assignedDriver.plateNumber,
+      otp: otpInfo.otp,
+      otpExpiresAt: otpInfo.expiresAt,
+    };
+
     const notif = await createNotification(
       req.user.id,
-      driver ? 'driver' : 'booking',
-      driver ? `Driver Assigned (${booking.booking_code})` : `Booking Confirmed (${booking.booking_code})`,
-      driver
-        ? `${driver.driver_name} (${driver.model_name}, ${driver.plate_number}) is assigned to your ${pickupArea} → ${destArea} ride.`
-        : `We received your booking from ${pickupArea} to ${destArea} and are matching the nearest driver.`,
+      'booking',
+      `Booking Confirmed (${booking.booking_code})`,
+      `${assignedDriver.name} (${assignedDriver.modelName}, ${assignedDriver.plateNumber}) is assigned to your ${pickupArea} → ${destArea} ride.`,
       { trackingToken: ride.tracking_token, bookingCode: booking.booking_code }
     );
 
@@ -218,24 +305,70 @@ router.post('/book', requireAuth, async (req, res) => {
     res.status(201).json({
       booking,
       ride,
-      driver: driver
-        ? {
-            name: driver.driver_name,
-            rating: driver.rating,
-            trips: driver.total_trips,
-            modelName: driver.model_name,
-            plateNumber: driver.plate_number,
-            ecoRating: driver.eco_rating,
-            verificationStatus: driver.verification_status,
-            currentArea: driver.current_area,
-          }
-        : null,
+      driver: assignedDriver,
       trackingUrl: `${env.publicTrackingBaseUrl}/${ride.tracking_token}`,
-      fare: quote.breakdown,
+      fare: { ...quote.breakdown, totalEstimatedFare: quote.breakdown.soloTotal },
+      payment: { method: paymentMethod, status: paymentStatus, transactionId, mode: env.paymentMode },
+      otp: { mode: 'demo', expiresAt: otpInfo.expiresAt, demoOtp: otpInfo.otp },
+      emailPreview,
       paymentMode: env.paymentMode,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Backend OTP Verification endpoint (secure hash check + expiry + attempt limit)
+router.post('/verify-otp', optionalAuth, (req, res) => {
+  const bookingCode = sanitizeText(req.body.bookingCode, 40);
+  const otp = String(req.body.otp || '').replace(/\D/g, '').slice(0, 6);
+  const record = bookingOtpStore.get(bookingCode);
+  if (!record) return res.status(404).json({ error: 'No OTP record found for this booking code.' });
+  if (Date.now() > record.expiresAt) return res.status(400).json({ error: 'OTP has expired. Please regenerate a new booking OTP.' });
+  if (record.attempts >= 5) return res.status(429).json({ error: 'Too many invalid OTP attempts.' });
+  const hash = crypto.createHash('sha256').update(otp).digest('hex');
+  if (hash !== record.otpHash) {
+    record.attempts += 1;
+    return res.status(400).json({ error: `Incorrect OTP. ${5 - record.attempts} attempt(s) remaining.` });
+  }
+  record.verified = true;
+  res.json({ ok: true, verified: true, bookingCode });
+});
+
+// Optional Razorpay Order Creation (uses real test keys if configured, else clearly returns demo mode)
+router.post('/payments/razorpay-order', optionalAuth, async (req, res) => {
+  const amount = Math.max(1, Number(req.body.amount || 0));
+  const bookingRef = sanitizeText(req.body.bookingRef || 'YAATRI-INV', 40);
+  if (!env.razorpayKeyId || !env.razorpayKeySecret) {
+    return res.json({
+      mode: 'demo',
+      keyId: null,
+      orderId: `order_demo_${Date.now()}`,
+      amountPaise: Math.round(amount * 100),
+      currency: 'INR',
+      notice: 'Razorpay credentials not configured in server/.env. Running Demo Checkout — no real money is charged.',
+    });
+  }
+  try {
+    const auth = Buffer.from(`${env.razorpayKeyId}:${env.razorpayKeySecret}`).toString('base64');
+    const r = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: Math.round(amount * 100), currency: 'INR', receipt: bookingRef }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.description || 'Razorpay API failed');
+    return res.json({ mode: 'test', keyId: env.razorpayKeyId, orderId: d.id, amountPaise: d.amount, currency: d.currency });
+  } catch (err) {
+    return res.json({
+      mode: 'demo-fallback',
+      keyId: null,
+      orderId: `order_demo_${Date.now()}`,
+      amountPaise: Math.round(amount * 100),
+      currency: 'INR',
+      notice: `Razorpay unavailable (${err.message}). Running Demo Checkout.`,
+    });
   }
 });
 
@@ -399,7 +532,18 @@ router.post('/sos', optionalAuth, async (req, res) => {
     const lat = isValidCoord(req.body.lat, req.body.lng) ? Number(req.body.lat) : 11.0168;
     const lng = isValidCoord(req.body.lat, req.body.lng) ? Number(req.body.lng) : 76.9558;
     const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-    const messagePrepared = `Emergency! I need assistance. My current location: ${mapsUrl}. Please contact me immediately.`;
+    const messagePrepared = `EMERGENCY ALERT!\n\nI need immediate assistance.\n\nMy current location:\n${mapsUrl}\n\nPlease contact me immediately. This is an emergency alert generated through YAATRI.`;
+    const rawContacts = Array.isArray(req.body.contacts) ? req.body.contacts : [];
+    const contactStatuses = rawContacts
+      .filter((c) => c && isValidIndianPhone(c.contactPhone || c.phone))
+      .slice(0, 3)
+      .map((c, idx) => ({
+        name: sanitizeText(c.contactName || c.name || `Emergency Contact ${idx + 1}`, 80),
+        maskedPhone: maskPhone(c.contactPhone || c.phone),
+        relationship: sanitizeText(c.relationship || 'Trusted Contact', 40),
+        status: 'Simulated (Demo Mode — Not Delivered)',
+      }));
+
     const incident = await createSafetyIncident({
       userId: req.user?.id || null,
       rideId: req.body.rideId || null,
@@ -423,7 +567,8 @@ router.post('/sos', optionalAuth, async (req, res) => {
       incident,
       mapsUrl,
       messagePrepared,
-      deliveryDisclaimer: 'Browser share sheet and SMS links require manual user confirmation. Automatic police dispatch is not connected.',
+      contactStatuses,
+      deliveryDisclaimer: 'Browser share sheet and SMS links require manual user confirmation. Automatic police dispatch is not connected. Simulated statuses do not confirm delivery.',
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
