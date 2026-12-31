@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Yaatri — AI Weather-Powered Ride Sharing | Futuristic Commute</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* YOUR ORIGINAL CSS - PRESERVED EXACTLY */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #020205; --bg2: #07070D; --bg3: #0D0D17; --card: #10101A; --card2: #15151F;
+            --border: rgba(255,255,255,0.04); --border2: rgba(255,255,255,0.08); --border3: rgba(255,255,255,0.12);
+            --text: #F0F0F5; --text2: #9494A8; --text3: #56566A;
+            --accent1: #FF5F1F; --accent2: #FF7A3D; --accent3: #FFB080;
+            --blue: #3D8EE0; --blue2: #5BA8F5; --blue3: #8FC8FF;
+            --green: #1FCC60; --green2: #3DE07A;
+            --purple: #8B44D4; --purple2: #A96FF0;
+            --cyan: #00D4FF; --cyan2: #5AE5FF;
+            --yellow: #FFCC00; --yellow2: #FFE066;
+            --red: #FF3B30; --pink: #FF3FA4;
+            --grad-brand: linear-gradient(135deg, #FF5F1F 0%, #FF7A3D 50%, #FFB080 100%);
+            --grad-blue: linear-gradient(135deg, #3D8EE0 0%, #5BA8F5 100%);
+            --grad-purple: linear-gradient(135deg, #8B44D4 0%, #A96FF0 100%);
+            --grad-green: linear-gradient(135deg, #1FCC60 0%, #3DE07A 100%);
+            --grad-cyan: linear-gradient(135deg, #00D4FF 0%, #5AE5FF 100%);
+            --glow-brand: 0 0 60px rgba(255,95,31,0.2);
+            --radius: 16px; --radius2: 22px;
+            --font-heading: 'Fraunces', serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+            --ease2: cubic-bezier(0.16,1,0.3,1);
+            --ease3: cubic-bezier(0.34,1.56,0.64,1);
+        }
+
+        html { scroll-behavior: smooth; }
+        body { font-family: var(--font-body); background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+
+        /* Background Effects */
+        .bg-road { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .bg-road::before { content: ''; position: absolute; bottom: -10%; left: -50%; right: -50%; height: 65%; background-image: linear-gradient(to bottom, transparent 0%, rgba(255,95,31,0.04) 100%), repeating-linear-gradient(90deg, transparent 0px, transparent 98px, rgba(255,140,60,0.07) 98px, rgba(255,140,60,0.07) 100px), repeating-linear-gradient(180deg, transparent 0px, transparent 58px, rgba(255,140,60,0.04) 58px, rgba(255,140,60,0.04) 60px); transform: perspective(600px) rotateX(55deg) scaleX(1.4); transform-origin: bottom center; mask-image: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 80%); }
+        .bg-road::after { content: ''; position: absolute; top: -20%; left: 50%; transform: translateX(-50%); width: 900px; height: 600px; background: radial-gradient(ellipse at 50% 40%, rgba(255,130,40,0.09) 0%, rgba(255,95,31,0.05) 35%, transparent 70%); }
+        .road-lines { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 4px; height: 100vh; z-index: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,140,60,0.18) 0px, rgba(255,140,60,0.18) 28px, transparent 28px, transparent 56px); animation: roadScroll 2s linear infinite; mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 30%, rgba(0,0,0,0.5) 70%, transparent 100%); }
+        @keyframes roadScroll { 0% { background-position: 0 0; } 100% { background-position: 0 56px; } }
+        .noise { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.018; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        .cursor-glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(255,95,31,0.06) 0%, transparent 70%); pointer-events: none; z-index: 2; transform: translate(-50%, -50%); transition: all 0.15s ease; mix-blend-mode: screen; }
+
+        /* Preloader */
+        .preloader { position: fixed; inset: 0; z-index: 99999; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1.2s ease, visibility 1.2s ease; }
+        .preloader.hide { opacity: 0; visibility: hidden; }
+        .preloader-logo { font-family: var(--font-heading); font-size: 4rem; font-weight: 700; font-style: italic; background: var(--grad-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+        .preloader-tagline { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text3); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 36px; }
+        .preloader-road { width: 340px; height: 4px; background: var(--border2); border-radius: 2px; position: relative; margin-bottom: 24px; }
+        .preloader-road .road-glow { position: absolute; inset: 0; border-radius: 2px; background: var(--grad-brand); animation: roadFill 2.5s ease forwards; width: 0; }
+        @keyframes roadFill { 0% { width: 0; } 100% { width: 100%; } }
+        .preloader-auto { position: absolute; top: -38px; font-size: 2.8rem; animation: autoRide 2.5s ease forwards; filter: drop-shadow(0 0 10px rgba(255,95,31,0.5)); transform: scaleX(-1); left: -50px; }
+        @keyframes autoRide { 0% { left: -50px; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: 350px; opacity: 0; } }
+
+        /* Navbar */
+        .navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; padding: 18px 0; transition: all 0.5s var(--ease2); }
+        .navbar.scrolled { background: rgba(2, 2, 5, 0.92); backdrop-filter: blur(40px); border-bottom: 1px solid var(--border); padding: 12px 0; }
+        .nav-inner { max-width: 1400px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .brand-mark { width: 46px; height: 46px; border-radius: 15px; background: var(--grad-brand); display: flex; align-items: center; justify-content: center; box-shadow: var(--glow-brand); position: relative; overflow: hidden; }
+        .brand-mark svg { width: 28px; height: 28px; }
+        .brand-name { font-family: var(--font-heading); font-size: 1.7rem; font-weight: 700; font-style: italic; background: var(--grad-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+        .nav-links { display: flex; list-style: none; gap: 4px; align-items: center; flex-wrap: wrap; }
+        .nav-links a { text-decoration: none; color: var(--text2); font-size: 0.8rem; font-weight: 500; padding: 8px 14px; border-radius: 12px; transition: all 0.3s var(--ease2); }
+        .nav-links a:hover, .nav-links a.active { color: var(--accent2); background: rgba(255, 95, 31, 0.08); }
+        .live-pill { display: flex; align-items: center; gap: 8px; padding: 7px 16px; background: rgba(31, 204, 96, 0.06); border: 1px solid rgba(31, 204, 96, 0.18); border-radius: 30px; font-family: var(--font-mono); font-size: 0.76rem; color: var(--green); }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: livePulse 2s infinite; }
+        @keyframes livePulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(31,204,96,0.4); } 50% { opacity: 0.5; box-shadow: 0 0 0 6px rgba(31,204,96,0); } }
+        .user-menu { position: relative; display: none; }
+        .user-menu.active { display: block; }
+        .user-trigger { display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 5px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border2); border-radius: 14px; cursor: pointer; }
+        .user-av { width: 36px; height: 36px; border-radius: 10px; background: var(--grad-brand); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; }
+        .dropdown { position: absolute; top: calc(100% + 12px); right: 0; min-width: 200px; background: var(--card); border: 1px solid var(--border2); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.7); overflow: hidden; display: none; z-index: 100; }
+        .dropdown.show { display: block; }
+        .dropdown a, .dropdown button { display: block; padding: 12px 20px; color: var(--text2); text-decoration: none; width: 100%; border: none; background: none; cursor: pointer; text-align: left; font-size: 0.85rem; }
+        .dropdown a:hover, .dropdown button:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+        .mobile-toggle { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+        .mobile-toggle span { width: 24px; height: 2px; background: var(--text); border-radius: 1px; }
+
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; border-radius: 14px; font-weight: 600; font-size: 0.84rem; cursor: pointer; border: none; transition: all 0.35s var(--ease2); text-decoration: none; }
+        .btn-primary { background: var(--grad-brand); color: #fff; box-shadow: 0 8px 30px rgba(255,95,31,0.3); }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 16px 45px rgba(255,95,31,0.4); }
+        .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.04); }
+        .btn-sm { padding: 8px 18px; font-size: 0.79rem; }
+        .btn-lg { padding: 17px 38px; font-size: 0.96rem; }
+        .btn-full { width: 100%; justify-content: center; }
+        .btn-danger { background: linear-gradient(135deg, #FF3B30, #FF5F50); color: #fff; }
+
+        /* Error Message Styles */
+        .error-message {
+            background: rgba(255, 59, 48, 0.15);
+            border: 1px solid var(--red);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-top: 8px;
+            margin-bottom: 16px;
+            color: var(--red);
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: shakeError 0.4s ease;
+        }
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .error-message i { font-size: 1.1rem; }
+        .field-error { border-color: var(--red) !important; box-shadow: 0 0 0 2px rgba(255,59,48,0.2) !important; }
+
+        .section { padding: 100px 32px; position: relative; z-index: 2; }
+        .section-alt { background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .section-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 18px; background: rgba(255, 95, 31, 0.07); border: 1px solid rgba(255, 95, 31, 0.18); border-radius: 50px; font-size: 0.77rem; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 22px; }
+        .section-title { font-family: var(--font-heading); font-size: clamp(2.2rem, 4.5vw, 3.5rem); font-weight: 800; letter-spacing: -2px; margin-bottom: 14px; line-height: 1.05; }
+        .section-subtitle { color: var(--text2); font-size: 1.05rem; max-width: 560px; margin-bottom: 56px; line-height: 1.8; }
+        .grad-text { background: var(--grad-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Hero Section */
+        .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 150px 32px 120px; position: relative; overflow: hidden; z-index: 2; text-align: center; }
+        .hero-floats { position: absolute; inset: 0; pointer-events: none; }
+        .hero-float { position: absolute; font-size: 2rem; opacity: 0.12; animation: heroFloat 14s ease-in-out infinite; }
+        .hero-float:nth-child(1) { top: 12%; left: 7%; animation-delay: 0s; }
+        .hero-float:nth-child(2) { top: 18%; right: 8%; animation-delay: 3.5s; font-size: 2.5rem; }
+        .hero-float:nth-child(3) { bottom: 22%; left: 10%; animation-delay: 7s; font-size: 1.8rem; }
+        .hero-float:nth-child(4) { bottom: 18%; right: 12%; animation-delay: 10.5s; font-size: 2.2rem; }
+        @keyframes heroFloat { 0%,100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-28px) rotate(6deg); } 50% { transform: translateY(-8px) rotate(-4deg); } 75% { transform: translateY(-38px) rotate(3deg); } }
+        .hero-content { position: relative; z-index: 2; max-width: 950px; margin: 0 auto; }
+        .hero-tag { display: inline-flex; align-items: center; gap: 10px; padding: 9px 22px; background: rgba(255, 95, 31, 0.07); border: 1px solid rgba(255, 95, 31, 0.18); border-radius: 50px; font-size: 0.84rem; color: var(--accent2); margin-bottom: 36px; }
+        .hero h1 { font-family: var(--font-heading); font-size: clamp(3.2rem, 7.5vw, 6.5rem); font-weight: 800; line-height: 1.02; margin-bottom: 26px; letter-spacing: -3.5px; }
+        .hero p { font-size: 1.18rem; color: var(--text2); max-width: 600px; margin: 0 auto 50px; line-height: 1.85; }
+        .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 50px; }
+        
+        /* Weather Intelligence Widget */
+        .weather-intel-card { background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,212,255,0.1)); backdrop-filter: blur(16px); border: 1px solid rgba(0,212,255,0.35); border-radius: 32px; padding: 0; margin: 40px 0; overflow: hidden; position: relative; transition: all 0.4s; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+        .weather-intel-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%); animation: rotateGlow 20s linear infinite; pointer-events: none; }
+        @keyframes rotateGlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .weather-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 28px; background: linear-gradient(135deg, rgba(255,95,31,0.15), rgba(0,212,255,0.08)); border-bottom: 1px solid rgba(0,212,255,0.2); }
+        .weather-location { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1rem; }
+        .weather-location i { color: var(--accent2); font-size: 1.2rem; }
+        .weather-update-badge { font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan2); background: rgba(0,212,255,0.15); padding: 5px 12px; border-radius: 30px; }
+        .weather-body { padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 30px; align-items: center; }
+        @media (max-width: 768px) { .weather-body { grid-template-columns: 1fr; text-align: center; gap: 20px; } }
+        .weather-visual { text-align: center; background: rgba(0,0,0,0.2); border-radius: 28px; padding: 20px; }
+        .weather-icon-large { font-size: 4.5rem; filter: drop-shadow(0 0 15px rgba(0,212,255,0.5)); animation: weatherFloat 3s ease-in-out infinite; }
+        @keyframes weatherFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .weather-temp { font-size: 3.8rem; font-weight: 800; font-family: var(--font-heading); color: var(--cyan2); line-height: 1; }
+        .weather-desc { font-size: 1rem; color: var(--text2); margin-top: 8px; text-transform: capitalize; }
+        .weather-details { display: flex; gap: 20px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+        .weather-detail-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; background: rgba(0,0,0,0.4); padding: 6px 14px; border-radius: 40px; backdrop-filter: blur(4px); }
+        .weather-detail-item i { color: var(--cyan2); }
+        .ai-suggestion-box { background: linear-gradient(135deg, rgba(255,95,31,0.12), rgba(139,68,212,0.08)); border-radius: 24px; padding: 22px; border-left: 4px solid var(--accent2); }
+        .suggestion-header { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--accent2); margin-bottom: 15px; letter-spacing: 1px; }
+        .suggestion-vehicle { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; }
+        .vehicle-pill { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,95,31,0.4); border-radius: 60px; padding: 10px 24px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; transition: all 0.3s; font-weight: 600; backdrop-filter: blur(4px); }
+        .vehicle-pill:hover { background: rgba(255,95,31,0.25); transform: scale(1.05); border-color: var(--accent1); box-shadow: 0 0 15px rgba(255,95,31,0.3); }
+        .suggestion-reason { font-size: 0.9rem; color: var(--text2); margin-top: 12px; line-height: 1.5; }
+        .review-quote { margin-top: 18px; padding-top: 15px; border-top: 1px dashed rgba(255,255,255,0.1); font-size: 0.85rem; color: var(--text3); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .review-quote i { color: var(--yellow); font-size: 1rem; }
+        .review-stars { color: var(--yellow); letter-spacing: 2px; }
+        
+        .hero-metrics { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+        .metric { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 22px; padding: 26px 32px; text-align: center; min-width: 155px; transition: all 0.45s var(--ease2); }
+        .metric:hover { transform: translateY(-8px); border-color: rgba(255, 95, 31, 0.25); box-shadow: var(--glow-brand); }
+        .metric .m-icon { font-size: 1.7rem; display: block; margin-bottom: 10px; }
+        .metric .m-value { font-family: var(--font-heading); font-size: 2.4rem; font-weight: 800; display: block; letter-spacing: -2px; }
+        .metric .m-label { font-size: 0.8rem; color: var(--text3); margin-top: 6px; }
+
+        /* Features Grid Enhanced */
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 20px; }
+        .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 34px; transition: all 0.5s var(--ease3); position: relative; overflow: hidden; }
+        .feature-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at top left, rgba(255,95,31,0.08), transparent 70%); opacity: 0; transition: opacity 0.5s; }
+        .feature-card:hover { transform: translateY(-10px); border-color: rgba(255,95,31,0.35); box-shadow: 0 20px 40px rgba(0,0,0,0.3), var(--glow-brand); }
+        .feature-card:hover::before { opacity: 1; }
+        .fc-icon { width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 24px; transition: transform 0.3s; }
+        .feature-card:hover .fc-icon { transform: scale(1.1); }
+        .fc-icon.orange { background: rgba(255, 95, 31, 0.15); box-shadow: 0 0 20px rgba(255,95,31,0.2); }
+        .fc-icon.cyan { background: rgba(0, 212, 255, 0.15); box-shadow: 0 0 20px rgba(0,212,255,0.2); }
+        .fc-icon.green { background: rgba(31, 204, 96, 0.15); box-shadow: 0 0 20px rgba(31,204,96,0.2); }
+        .fc-icon.purple { background: rgba(139, 68, 212, 0.15); box-shadow: 0 0 20px rgba(139,68,212,0.2); }
+        .fc-icon.blue { background: rgba(61, 142, 224, 0.15); box-shadow: 0 0 20px rgba(61,142,224,0.2); }
+        .fc-icon.yellow { background: rgba(255, 204, 0, 0.15); box-shadow: 0 0 20px rgba(255,204,0,0.2); }
+        .feature-card h3 { font-family: var(--font-heading); font-size: 1.2rem; font-weight: 700; margin-bottom: 12px; }
+        .feature-card p { color: var(--text2); font-size: 0.88rem; line-height: 1.7; }
+        .fc-tag { display: inline-block; margin-top: 18px; padding: 5px 16px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; background: rgba(255,95,31,0.1); color: var(--accent2); border: 1px solid rgba(255,95,31,0.2); }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; overflow: hidden; transition: all 0.4s var(--ease2); }
+        .card:hover { border-color: var(--border2); transform: translateY(-3px); }
+        .card-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 30px; border-bottom: 1px solid var(--border); }
+        .card-head h3 { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .card-body { padding: 30px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+
+        .table-wrap { overflow-x: auto; margin-bottom: 40px; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: var(--bg3); color: var(--text3); padding: 14px 20px; text-align: left; font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        tbody td { padding: 15px 20px; font-size: 0.88rem; border-bottom: 1px solid var(--border); }
+        .clickable-row { cursor: pointer; transition: all 0.2s; }
+        .clickable-row:hover { background: rgba(255, 95, 31, 0.08); transform: translateX(5px); }
+        .no-seats-row { opacity: 0.5; cursor: not-allowed; background: rgba(255, 0, 0, 0.05); }
+        .seat-highlight { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.75rem; }
+        .seat-green { background: rgba(31, 204, 96, 0.15); color: var(--green); border: 1px solid rgba(31, 204, 96, 0.3); }
+        .seat-yellow { background: rgba(255, 204, 0, 0.15); color: var(--yellow); border: 1px solid rgba(255, 204, 0, 0.3); }
+        .seat-red { background: rgba(255, 59, 48, 0.15); color: var(--red); border: 1px solid rgba(255, 59, 48, 0.3); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 40px; }
+        .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 28px; transition: all 0.4s var(--ease2); }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--border2); }
+        .stat-card .st-icon { width: 50px; height: 50px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 18px; }
+        .stat-card .st-val { font-family: var(--font-heading); font-size: 2.2rem; font-weight: 800; letter-spacing: -1.5px; }
+        .stat-card .st-lbl { font-size: 0.82rem; color: var(--text3); margin-top: 5px; }
+        .st-icon.orange { background: rgba(255, 95, 31, 0.12); }
+        .st-icon.blue { background: rgba(61, 142, 224, 0.12); }
+        .st-icon.green { background: rgba(31, 204, 96, 0.12); }
+        .st-icon.purple { background: rgba(139, 68, 212, 0.12); }
+
+        .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 40px; }
+        .dash-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; overflow: hidden; transition: all 0.3s; }
+        .dash-card:hover { transform: translateY(-5px); border-color: rgba(255, 95, 31, 0.3); }
+        .dash-card-head { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .dash-card-head h4 { font-family: var(--font-heading); font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+        .dash-card-body { padding: 24px; }
+
+        .demand-chart-container { background: linear-gradient(135deg, var(--bg3) 0%, var(--card) 100%); border-radius: 24px; padding: 24px; margin-bottom: 40px; border: 1px solid var(--border2); }
+        .demand-chart-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
+        .demand-stats { display: flex; gap: 15px; }
+        .demand-stat { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; }
+        .demand-stat .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .demand-graph-elegant { display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: 200px; margin: 20px 0; }
+        .bar-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 50px; }
+        .bar { width: 100%; background: linear-gradient(180deg, var(--accent2) 0%, var(--accent1) 100%); border-radius: 12px 12px 4px 4px; transition: height 1s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; box-shadow: 0 4px 15px rgba(255,95,31,0.2); }
+        .bar:hover { transform: scaleX(1.05); filter: brightness(1.1); }
+        .bar-label { font-size: 0.65rem; color: var(--text3); font-weight: 500; }
+
+        .eco-stat { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .eco-stat:last-child { border-bottom: none; }
+        .eco-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(31, 204, 96, 0.1); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+
+        .field { margin-bottom: 22px; }
+        .field label { display: block; font-weight: 500; font-size: 0.82rem; margin-bottom: 9px; color: var(--text2); }
+        .input-box { position: relative; display: flex; align-items: center; }
+        .input-box .ico { position: absolute; left: 17px; color: var(--text3); font-size: 0.9rem; }
+        .input-box input, .input-box select { width: 100%; padding: 14px 17px 14px 48px; background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; font-size: 0.9rem; color: var(--text); transition: all 0.3s; }
+        .input-box input:focus, .input-box select:focus { outline: none; border-color: var(--accent1); box-shadow: 0 0 0 4px rgba(255,95,31,0.08); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .pill-group { display: flex; gap: 8px; }
+        .pill-opt { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; cursor: pointer; background: var(--bg3); color: var(--text2); font-size: 0.84rem; transition: all 0.3s; }
+        .pill-opt.selected { border-color: var(--accent1); background: rgba(255, 95, 31, 0.08); color: var(--accent2); }
+
+        .vehicle-selector { margin-bottom: 32px; }
+        .vehicle-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+        .vtab { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border: 1px solid var(--border); border-radius: 18px; cursor: pointer; transition: all 0.4s var(--ease3); background: var(--bg3); position: relative; overflow: hidden; }
+        .vtab::before { content: ''; position: absolute; inset: 0; background: var(--v-color, var(--accent1)); opacity: 0; transition: opacity 0.4s; }
+        .vtab.active { border-color: var(--v-color, var(--accent1)); box-shadow: 0 0 20px color-mix(in srgb, var(--v-color, var(--accent1)) 30%, transparent); transform: translateY(-6px); }
+        .vtab.active::before { opacity: 0.1; }
+        .vtab .v-icon { font-size: 2rem; position: relative; z-index: 1; transition: transform 0.3s; }
+        .vtab:hover .v-icon { transform: scale(1.15); }
+        .vtab .v-name { font-size: 0.75rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; position: relative; z-index: 1; }
+        .vtab.active .v-name { color: var(--v-color, var(--accent2)); }
+        .vtab .v-fare { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; color: var(--text3); position: relative; z-index: 1; }
+        .vehicle-info-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 18px; padding: 16px 20px; }
+        .vib-item { text-align: center; }
+        .vib-item .vib-label { font-size: 0.68rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .vib-item .vib-val { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; color: var(--text); }
+
+        .booking-confirmation { background: linear-gradient(135deg, rgba(31, 204, 96, 0.08), rgba(61, 142, 224, 0.04)); border: 1px solid rgba(31, 204, 96, 0.2); border-radius: 20px; padding: 24px; margin-top: 20px; animation: slideUp 0.5s var(--ease2); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 15px; }
+        .info-chip { background: var(--bg3); border-radius: 14px; padding: 14px; text-align: center; border: 1px solid var(--border); transition: all 0.3s; }
+        .info-chip:hover { border-color: var(--accent1); transform: translateY(-2px); }
+
+        .emergency-section { background: linear-gradient(135deg, rgba(255, 59, 48, 0.12), rgba(255, 59, 48, 0.03)); border: 2px solid var(--red); border-radius: 20px; padding: 20px 24px; margin-top: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+        .emergency-number a { background: var(--red); color: white; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; box-shadow: 0 4px 15px rgba(255, 59, 48, 0.4); transition: transform 0.2s; }
+        .emergency-number a:hover { transform: scale(1.05); }
+        .sos-button { background: var(--red); color: white; border: none; width: 48px; height: 48px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; transition: 0.3s; box-shadow: 0 0 20px rgba(255, 59, 48, 0.5); }
+        .sos-button:hover { transform: scale(1.1); animation: sosPulse 1s infinite; }
+        @keyframes sosPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,59,48,0.7); } 50% { box-shadow: 0 0 0 15px rgba(255,59,48,0); } }
+        .emergency-input { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 10px 15px; color: var(--text); width: 220px; font-family: var(--font-mono); font-size: 0.8rem; }
+
+        .price-compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-bottom: 40px; }
+        .price-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 34px 28px; text-align: center; transition: all 0.5s var(--ease2); }
+        .price-card:hover { transform: translateY(-5px); border-color: rgba(255, 95, 31, 0.3); }
+        .price-card.featured { background: linear-gradient(135deg, rgba(255, 95, 31, 0.09), rgba(255, 122, 61, 0.04)); border-color: rgba(255, 95, 31, 0.35); transform: scale(1.02); box-shadow: var(--glow-brand); }
+        .price-card .pc-amount { font-family: var(--font-heading); font-size: 3rem; font-weight: 800; letter-spacing: -2px; }
+        .savings-callout { background: linear-gradient(135deg, rgba(31, 204, 96, 0.07), rgba(61, 224, 122, 0.03)); border: 1px solid rgba(31, 204, 96, 0.2); border-radius: 22px; padding: 30px 40px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; }
+        .savings-callout .sc-amount { font-family: var(--font-heading); font-size: 3.5rem; font-weight: 800; color: var(--green); letter-spacing: -4px; }
+
+        /* UPGRADED RIDERS SECTION - VIBRANT & COLORFUL */
+        .riders-premium-container {
+            background: linear-gradient(135deg, rgba(255,95,31,0.05), rgba(0,212,255,0.05));
+            border-radius: 32px;
+            padding: 28px;
+            margin-top: 20px;
+            border: 1px solid rgba(255,95,31,0.2);
+            backdrop-filter: blur(4px);
+        }
+        .rider-header-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .online-stats {
+            display: flex;
+            gap: 20px;
+        }
+        .online-stat-badge {
+            background: rgba(31, 204, 96, 0.15);
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--text2);
+        }
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--grad-brand);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        .rider-cards-grid-upgraded {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .rider-card-upgraded {
+            background: linear-gradient(145deg, var(--card) 0%, #0a0a12 100%);
+            border-radius: 28px;
+            padding: 22px;
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        .rider-card-upgraded:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent2);
+            box-shadow: 0 20px 35px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,95,31,0.3);
+        }
+        .card-glow-effect {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,95,31,0.12) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+        .rider-card-upgraded:hover .card-glow-effect { opacity: 1; }
+        .rider-profile-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .rider-avatar-xl {
+            width: 65px;
+            height: 65px;
+            border-radius: 22px;
+            background: var(--grad-brand);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(255,95,31,0.3);
+        }
+        .online-indicator {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 14px;
+            height: 14px;
+            background: var(--green);
+            border-radius: 50%;
+            border: 2px solid var(--card);
+            animation: pulse-green 1.5s infinite;
+        }
+        @keyframes pulse-green {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+        .rider-name-badge h4 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rating-star {
+            background: rgba(255, 204, 0, 0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: var(--yellow);
+        }
+        .rider-details-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .detail-chip {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 5px 12px;
+            border-radius: 25px;
+            font-size: 0.7rem;
+            color: var(--cyan2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .trust-score-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 50px;
+            padding: 8px 14px;
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .trust-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: var(--border2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .trust-bar-fill-custom {
+            height: 100%;
+            background: linear-gradient(90deg, var(--green), var(--cyan));
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.8s ease;
+        }
+        .match-confidence {
+            background: linear-gradient(135deg, rgba(139, 68, 212, 0.2), rgba(0, 212, 255, 0.1));
+            border-radius: 18px;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.7rem;
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .match-btn-upgraded {
+            width: 100%;
+            background: linear-gradient(90deg, #FF5F1F, #FF8C4A);
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 12px;
+        }
+        .match-btn-upgraded:hover {
+            transform: scale(1.02);
+            gap: 15px;
+            box-shadow: 0 5px 20px rgba(255,95,31,0.5);
+        }
+        .welcome-timeout-message {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            z-index: 9999;
+            background: linear-gradient(135deg, var(--green), var(--cyan));
+            color: white;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            animation: slideInRight 0.5s ease, fadeOut 0.5s ease 4.5s forwards;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* Testimonials - NOW WITH 6 REVIEWS */
+        .testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
+        .testi-card { background: var(--card); border-radius: 22px; padding: 30px; border: 1px solid var(--border); transition: all 0.45s var(--ease2); }
+        .testi-card:hover { transform: translateY(-7px); border-color: var(--border2); box-shadow: 0 24px 50px rgba(0,0,0,0.35); }
+        .testi-stars { color: var(--yellow); font-size: 0.88rem; margin-bottom: 16px; letter-spacing: 2px; }
+        .testi-text { font-size: 0.91rem; color: var(--text2); line-height: 1.82; margin-bottom: 24px; font-style: italic; }
+        .testi-user { display: flex; align-items: center; gap: 12px; }
+        .testi-av { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; color: #fff; flex-shrink: 0; }
+        .ta-1 { background: var(--grad-brand); }
+        .ta-2 { background: var(--grad-blue); }
+        .ta-3 { background: var(--grad-purple); }
+        .ta-4 { background: linear-gradient(135deg, #1FCC60, #3DE07A); }
+        .ta-5 { background: linear-gradient(135deg, #8B44D4, #A96FF0); }
+        .ta-6 { background: linear-gradient(135deg, #00D4FF, #5AE5FF); }
+
+        .faq-list { max-width: 820px; margin: 0 auto; }
+        .faq-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 12px; overflow: hidden; transition: all 0.3s; }
+        .faq-item:hover { border-color: var(--border2); }
+        .faq-question { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 22px 26px; background: none; border: none; cursor: pointer; font-family: var(--font-body); font-size: 0.96rem; font-weight: 600; color: var(--text); text-align: left; transition: all 0.2s; }
+        .faq-question:hover { color: var(--accent2); }
+        .faq-icon { font-size: 1.3rem; transition: transform 0.3s var(--ease2); flex-shrink: 0; }
+        .faq-item.open .faq-icon { transform: rotate(45deg); color: var(--accent2); }
+        .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.4s var(--ease2), padding 0.3s; padding: 0 26px; color: var(--text2); font-size: 0.88rem; line-height: 1.82; }
+        .faq-item.open .faq-answer { max-height: 220px; padding: 0 26px 22px; }
+
+        .tracking-modal, .driver-modal-overlay, .modal-overlay { position: fixed; inset: 0; z-index: 99998; background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(20px); display: none; align-items: center; justify-content: center; padding: 20px; }
+        .tracking-modal.show, .driver-modal-overlay.show, .modal-overlay.show { display: flex; }
+        .tracking-card, .driver-modal, .modal { background: var(--card); border: 1px solid var(--border2); border-radius: 22px; width: 100%; max-width: 500px; padding: 34px; text-align: center; box-shadow: 0 40px 80px rgba(0,0,0,0.7); animation: modalIn 0.5s var(--ease2); }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(30px) scale(0.93); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .notif-center { position: fixed; top: 80px; right: 24px; z-index: 9999; width: 360px; display: flex; flex-direction: column; gap: 10px; }
+        .notif-item { background: var(--card); border-left: 4px solid; border-radius: 16px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); transform: translateX(400px); transition: transform 0.5s var(--ease2); }
+        .notif-item.show { transform: translateX(0); }
+        .notif-item.success { border-left-color: var(--green); }
+        .notif-item.error { border-left-color: var(--red); }
+        .notif-item.info { border-left-color: var(--blue); }
+
+        .footer { background: var(--bg2); border-top: 1px solid var(--border); padding: 70px 32px 34px; position: relative; z-index: 2; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 44px; max-width: 1400px; margin: 0 auto 44px; }
+        .footer-col h4 { font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; margin-bottom: 22px; }
+        .footer-col a { display: block; color: var(--text3); text-decoration: none; font-size: 0.85rem; line-height: 2.5; transition: all 0.2s; }
+        .footer-col a:hover { color: var(--accent2); padding-left: 4px; }
+        .footer-bar { text-align: center; padding-top: 30px; border-top: 1px solid var(--border); max-width: 1400px; margin: 0 auto; font-size: 0.8rem; color: var(--text3); }
+
+        .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: rgba(2, 2, 5, 0.95); backdrop-filter: blur(30px); border-top: 1px solid var(--border); padding: 8px 0 env(safe-area-inset-bottom, 8px); }
+        .mobile-nav-inner { display: flex; justify-content: space-around; align-items: center; }
+        .mn-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 14px; border: none; background: none; cursor: pointer; font-family: var(--font-body); color: var(--text3); text-decoration: none; font-size: 0.6rem; }
+        .mn-btn.active { color: var(--accent2); }
+        .fab { display: none; position: fixed; bottom: 80px; right: 20px; z-index: 1000; width: 56px; height: 56px; border-radius: 18px; background: var(--grad-brand); border: none; color: #fff; font-size: 1.6rem; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 8px 30px rgba(255,95,31,0.4); }
+
+        .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s var(--ease2), transform 0.8s var(--ease2); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        @media (max-width: 1024px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .grid-2 { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .testi-grid { grid-template-columns: repeat(2, 1fr); }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .vehicle-tabs { grid-template-columns: repeat(3, 1fr); }
+            .price-compare-grid { grid-template-columns: 1fr; }
+            .price-card.featured { transform: scale(1); }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .rider-cards-grid-upgraded { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; position: fixed; top: 70px; left: 0; right: 0; background: rgba(2, 2, 5, 0.98); flex-direction: column; padding: 20px; border-bottom: 1px solid var(--border); gap: 4px; backdrop-filter: blur(30px); }
+            .nav-links.open { display: flex; }
+            .mobile-toggle { display: flex; }
+            .mobile-nav { display: block; }
+            .fab { display: flex; }
+            .section { padding: 80px 20px; padding-bottom: 120px; }
+            .hero { padding: 130px 20px 100px; }
+            .hero-metrics { gap: 10px; }
+            .metric { min-width: 120px; padding: 18px 22px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .row-2 { grid-template-columns: 1fr; }
+            .testi-grid { grid-template-columns: 1fr; }
+            .vehicle-tabs { grid-template-columns: repeat(2, 1fr); }
+            .emergency-section { flex-direction: column; text-align: center; }
+            .features-grid { grid-template-columns: 1fr; }
+            .rider-cards-grid-upgraded { grid-template-columns: 1fr; }
+        }
+
+        .demand-graph-elegant .bar { transition: height 0.6s cubic-bezier(0.34, 1.2, 0.64, 1); }
+        .demand-chart-container { position: relative; overflow: hidden; }
+        .demand-chart-container::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent2), var(--cyan), var(--purple), transparent); animation: scanLine 3s linear infinite; opacity: 0.5; }
+        @keyframes scanLine { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .chart-tooltip { position: absolute; background: var(--card2); border: 1px solid var(--accent2); border-radius: 8px; padding: 4px 8px; font-size: 0.7rem; pointer-events: none; transform: translateY(-100%); white-space: nowrap; z-index: 10; }
+    </style>
+</head>
+<body>
+<div class="bg-road"></div><div class="road-lines"></div><div class="noise"></div><div class="cursor-glow" id="cursorGlow"></div>
+<div class="notif-center" id="notifCenter"></div>
+
+<div class="preloader" id="preloader"><div class="preloader-logo">Yaatri</div><div class="preloader-tagline">Every Journey, Shared</div><div class="preloader-road"><div class="road-glow"></div><div class="preloader-auto">🛺</div></div><div class="preloader-sub">Loading Coimbatore rides...</div></div>
+
+<!-- Tracking Modal -->
+<div class="tracking-modal" id="trackingModal"><div class="tracking-card"><h2 id="trackingTitle">🛺 Your Ride is On The Way!</h2><div style="margin: 20px 0;"><div style="position: relative; height: 80px; background: var(--bg3); border-radius: 16px; padding: 20px;"><div style="position: relative;"><div style="height: 4px; background: var(--border2); border-radius: 2px;"><div class="track-progress" id="trackProgress" style="width: 0%; height: 4px; background: var(--grad-brand); border-radius: 2px;"></div></div><div class="track-auto" id="trackAuto" style="position: absolute; top: -28px; left: 0%; font-size: 2rem; transition: left 2s ease;">🛺</div></div><div style="display: flex; justify-content: space-between; margin-top: 15px;"><span>📍 Pickup</span><span>🏁 Drop</span></div></div></div><div style="display: flex; justify-content: space-around; margin-bottom: 20px;"><div><div id="trackDist">0 km</div><div>Distance</div></div><div><div id="trackETA">18 min</div><div>ETA</div></div><div><div id="trackFare">₹45</div><div>Fare</div></div></div><button class="btn btn-primary btn-full" onclick="closeTracking()">Close</button></div></div>
+
+<!-- Driver Modal -->
+<div class="driver-modal-overlay" id="driverModal"><div class="driver-modal"><button onclick="closeDriverModal()" style="float: right; background: none; border: none; color: var(--text2); font-size: 1.2rem; cursor: pointer;">✕</button><div style="clear: both;"></div><div style="display: flex; align-items: center; gap: 16px; margin: 15px 0;"><div class="dm-avatar" id="dmAvatar" style="width: 70px; height: 70px; border-radius: 20px; background: var(--grad-brand); display: flex; align-items: center; justify-content: center; font-size: 2rem;">🧔</div><div><h3 id="dmName">Rajan Kumar</h3><div style="color: var(--yellow);">★★★★★</div><div><span id="dmVehicle">🛺 Auto Rickshaw</span> <span style="background: rgba(31,204,96,0.15); color: var(--green); padding: 2px 8px; border-radius: 20px; font-size: 0.7rem;">✓ Verified</span></div></div></div><div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0;"><div style="background: var(--bg3); padding: 10px; border-radius: 12px;"><div style="font-size: 0.65rem; color: var(--text3);">Vehicle No.</div><div id="dmPlate">TN 05 AB 4321</div></div><div style="background: var(--bg3); padding: 10px; border-radius: 12px;"><div style="font-size: 0.65rem; color: var(--text3);">ETA</div><div id="dmETA">6 min</div></div><div style="background: var(--bg3); padding: 10px; border-radius: 12px;"><div style="font-size: 0.65rem; color: var(--text3);">Distance</div><div id="dmDist">2.4 km</div></div><div style="background: var(--bg3); padding: 10px; border-radius: 12px;"><div style="font-size: 0.65rem; color: var(--text3);">Total Rides</div><div id="dmRides">2,847</div></div></div><div style="background: linear-gradient(135deg, rgba(255,95,31,0.1), rgba(255,122,61,0.05)); border-radius: 16px; padding: 15px; margin: 15px 0; display: flex; justify-content: space-between;"><div><div style="font-size: 0.7rem;">YOUR FARE</div><div id="dmFare" style="font-size: 1.8rem; font-weight: 800; color: var(--accent2);">₹45</div></div><div><div style="font-size: 0.7rem;">CO-RIDERS</div><div style="font-size: 1.4rem;" id="coRiderCount">👤👤</div></div></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"><button onclick="showNotif('📞 Calling driver...', 'Connecting...', 'info')" style="padding: 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; cursor: pointer;">📞 Call</button><button onclick="triggerEmergencySOS()" style="padding: 10px; background: rgba(255,59,48,0.1); border: 1px solid rgba(255,59,48,0.3); border-radius: 12px; color: var(--red); cursor: pointer;">🚨 SOS</button></div></div></div></div>
+
+<!-- Auth Modals -->
+<div class="modal-overlay" id="loginModal"><div class="modal"><button onclick="closeModal('loginModal')" style="float: right; background: none; border: none; color: var(--text2); font-size: 1.2rem; cursor: pointer;">✕</button><h2>Welcome Back!</h2><div class="field"><input type="email" id="lEmail" placeholder="📧 your@email.com" style="width: 100%; padding: 12px; margin: 10px 0; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div><div class="field"><input type="password" id="lPwd" placeholder="🔒 Password" style="width: 100%; padding: 12px; margin: 10px 0; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div><button class="btn btn-primary btn-full" onclick="doLogin()">🚀 Sign In</button><p style="margin-top: 15px;">New user? <a onclick="switchModal('loginModal','signupModal')" style="color: var(--accent2); cursor: pointer;">Create account →</a></p></div></div>
+
+<div class="modal-overlay" id="signupModal"><div class="modal"><button onclick="closeModal('signupModal')" style="float: right; background: none; border: none; color: var(--text2); font-size: 1.2rem; cursor: pointer;">✕</button><h2>Join Yaatri!</h2><div class="row-2"><div class="field"><input type="text" id="sName" placeholder="👤 Full Name" style="padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div><div class="field"><input type="tel" id="sPhone" placeholder="📱 Phone" style="padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div></div><div class="field"><input type="email" id="sEmail" placeholder="📧 Email" style="width: 100%; padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div><div class="field"><input type="password" id="sPwd" placeholder="🔒 Password" style="width: 100%; padding: 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;"></div><button class="btn btn-primary btn-full" onclick="doSignup()">🛺 Start Riding</button></div></div>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar"><div class="nav-inner"><a href="#home" class="brand"><div class="brand-mark"><svg width="28" height="28" viewBox="0 0 26 26" fill="none"><path d="M4 3.5 L13 13 L22 3.5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 13 L13 23.5" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="13" cy="19.5" r="2" fill="white"/><path d="M8.5 21 L11 21" stroke="white" stroke-width="1.3" stroke-linecap="round" opacity="0.55"/></svg></div><span class="brand-name">Yaatri</span></a><ul class="nav-links" id="navLinks"><li><a href="#home">🏠 Home</a></li><li><a href="#about">ℹ️ About</a></li><li><a href="#features">⚡ Features</a></li><li><a href="#dashboard">📊 Dashboard</a></li><li><a href="#register">📝 Book Ride</a></li><li><a href="#pricing">💰 Pricing</a></li><li><a href="#riders">👥 Community</a></li><li><a href="#guide">📖 Guide</a></li><li><a href="#faq">❓ FAQ</a></li></ul><div class="nav-actions"><div class="live-pill"><span class="live-dot"></span><span id="liveClock">--:--</span></div><div id="authBtns"><button class="btn btn-ghost btn-sm" onclick="openModal('loginModal')">Sign In</button><button class="btn btn-primary btn-sm" onclick="openModal('signupModal')">Join Free</button></div><div class="user-menu" id="userMenu"><div class="user-trigger" onclick="toggleDropdown()"><div class="user-av" id="userAv">U</div><div class="user-info"><span class="u-name" id="userName">User</span><span class="u-role">Verified Rider</span></div><i class="fas fa-chevron-down" style="font-size: 0.7rem; color: var(--text3);"></i></div><div class="dropdown" id="userDropdown"><a href="#dashboard">📊 My Dashboard</a><a href="#register">🛺 Book Ride</a><hr><button onclick="doLogout()">🚪 Sign Out</button></div></div><div class="mobile-toggle" id="mToggle" onclick="toggleMenu()"><span></span><span></span><span></span></div></div></div></nav>
+
+<!-- Hero Section -->
+<section class="hero" id="home"><div class="hero-floats"><span class="hero-float">🛺</span><span class="hero-float">🚕</span><span class="hero-float">🏍️</span><span class="hero-float">🌿</span><span class="hero-float">🚗</span><span class="hero-float">🚐</span><span class="hero-float">⚡</span></div><div class="hero-content"><div class="hero-tag"><span class="live-dot"></span><span>India's First AI-Powered Weather-Intelligent Ride Sharing</span></div><h1>Every Journey<br><span class="grad-text">Better Shared.</span></h1><p>Share autos, bikes, EVs, or taxis with verified co-riders on your exact route. Save up to 70% daily — while cutting carbon emissions for a greener tomorrow.</p><div class="hero-actions"><a href="#register" class="btn btn-primary btn-lg">🔍 Find My Ride</a><button class="btn btn-ghost btn-lg" onclick="openModal('signupModal')">⭐ Join for Free</button></div><div class="hero-metrics"><div class="metric reveal"><span class="m-icon">🛺</span><span class="m-value" data-count="24700">0</span><span class="m-label">Rides Completed</span></div><div class="metric reveal"><span class="m-icon">👥</span><span class="m-value" data-count="8200">0</span><span class="m-label">Active Riders</span></div><div class="metric reveal"><span class="m-icon">💰</span><span class="m-value" data-count="67">0</span>%<span class="m-label">Average Savings</span></div><div class="metric reveal"><span class="m-icon">🌱</span><span class="m-value" data-count="4200">0</span><span class="m-label">kg CO₂ Saved</span></div></div></div></section>
+
+<!-- About Section -->
+<section class="section section-alt" id="about"><div class="container"><div class="section-badge">ℹ️ ABOUT YAATRI</div><h2 class="section-title">Smarter Way to <span class="grad-text">Commute Daily</span></h2><p>Yaatri is Coimbatore's smartest AI-powered ride-sharing platform. Built for college students, daily commuters, and working professionals who waste too much money on solo rides every single day.</p><p style="margin-top: 15px;">Our algorithm matches you with 2 co-riders going your exact route within seconds — splitting the fare equally and reducing traffic, costs, and carbon emissions all at once.</p><div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 40px;"><div style="background: var(--card); border-radius: 20px; padding: 20px; text-align: center; transition: all 0.3s;"><div style="font-size: 2rem;">🤖</div><h3>AI Matching</h3><p style="font-size: 0.8rem; color: var(--text2);">Under 10 seconds</p></div><div style="background: var(--card); border-radius: 20px; padding: 20px; text-align: center;"><div style="font-size: 2rem;">🌦️</div><h3>Weather AI</h3><p style="font-size: 0.8rem; color: var(--text2);">Smart vehicle suggestions</p></div><div style="background: var(--card); border-radius: 20px; padding: 20px; text-align: center;"><div style="font-size: 2rem;">🛡️</div><h3>ID Verified</h3><p style="font-size: 0.8rem; color: var(--text2);">All riders & drivers</p></div><div style="background: var(--card); border-radius: 20px; padding: 20px; text-align: center;"><div style="font-size: 2rem;">⚡</div><h3>6 Vehicles</h3><p style="font-size: 0.8rem; color: var(--text2);">Auto to EV</p></div></div></div></section>
+
+<!-- Features Section -->
+<section class="section" id="features"><div class="container"><div class="section-badge">⚡ FEATURES</div><h2 class="section-title">Everything You <span class="grad-text">Need</span> 🚀</h2><div class="features-grid"><div class="feature-card reveal"><div class="fc-icon orange">🤖</div><h3>AI Route Matching</h3><p>Our smart algorithm finds people going your exact route in seconds. Powered by ML — no manual searching, just instant perfect matches every time.</p><span class="fc-tag">⚡ Under 10 seconds</span></div><div class="feature-card reveal"><div class="fc-icon cyan">🌦️</div><h3>Live Weather Intelligence</h3><p>Real-time weather data integration! Our AI analyzes temperature, rain, and wind to suggest the most comfortable vehicle for your journey.</p><span class="fc-tag">🌡️ Real-time API</span></div><div class="feature-card reveal"><div class="fc-icon green">💰</div><h3>Smart Fare Splitting</h3><p>Total fare automatically divided among co-riders. AI fare prediction adjusts for traffic, surge pricing, and route changes in real time.</p><span class="fc-tag">🤑 Save up to 70%</span></div><div class="feature-card reveal"><div class="fc-icon purple">🛡️</div><h3>Safety First</h3><p>Women-only rides, ID-verified drivers, SOS emergency button, and real-time family location sharing. Your safety is our non-negotiable priority.</p><span class="fc-tag">👩 Women-Only Option</span></div><div class="feature-card reveal"><div class="fc-icon blue">⚡</div><h3>6 Vehicle Types</h3><p>Auto, Taxi, Car, Bike, Mini Van, or EV — choose the vehicle that fits your budget, group size, and comfort. More choices than any other app.</p><span class="fc-tag">🚕 All vehicles covered</span></div><div class="feature-card reveal"><div class="fc-icon yellow">🏆</div><h3>Gamified Rewards</h3><p>Earn YaatriPoints for every ride. Unlock special badges, get cashback, free rides, and exclusive offers. The more you share, the more you earn.</p><span class="fc-tag">🎯 Earn & Redeem</span></div></div></div></section>
+
+<!-- Weather Intelligence Widget -->
+<div class="container">
+    <div class="weather-intel-card" id="weatherWidget">
+        <div class="weather-header">
+            <div class="weather-location"><i class="fas fa-map-marker-alt"></i> Coimbatore, Tamil Nadu <span style="font-size: 0.7rem;">🇮🇳</span></div>
+            <div class="weather-update-badge" id="weatherUpdateTime"><i class="fas fa-sync-alt"></i> Live Weather</div>
+        </div>
+        <div class="weather-body">
+            <div class="weather-visual">
+                <div class="weather-icon-large" id="weatherIcon">🌤️</div>
+                <div class="weather-temp" id="weatherTemp">--°C</div>
+                <div class="weather-desc" id="weatherDesc">Loading...</div>
+                <div class="weather-details">
+                    <div class="weather-detail-item"><i class="fas fa-tint"></i> <span id="weatherHumidity">--</span>%</div>
+                    <div class="weather-detail-item"><i class="fas fa-wind"></i> <span id="weatherWind">--</span> km/h</div>
+                    <div class="weather-detail-item"><i class="fas fa-sun"></i> UV: <span id="weatherUV">--</span></div>
+                </div>
+            </div>
+            <div class="ai-suggestion-box">
+                <div class="suggestion-header"><i class="fas fa-brain"></i> 🤖 YAATRI AI SUGGESTION</div>
+                <div class="suggestion-vehicle" id="recVehicle">
+                    <span>🔗 Best vehicle for today:</span>
+                    <span class="vehicle-pill" onclick="selectSuggestedVehicle('auto')">🛺 Auto (₹45/seat)</span>
+                    <span class="vehicle-pill" onclick="selectSuggestedVehicle('ev')">⚡ EV (₹48/seat)</span>
+                </div>
+                <div class="suggestion-reason" id="recReason">Loading weather analysis...</div>
+                <div class="review-quote"><i class="fas fa-quote-left"></i> <span id="weatherReview">"Due to real-time weather intelligence, I can select the best transportation during sudden weather changes!"</span> <span class="review-stars">★★★★★</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Section with ENHANCED LIVE DATA and FUTURISTIC DEMAND CHART -->
+<section class="section section-alt" id="dashboard"><div class="container"><div class="section-badge">🚦 LIVE VEHICLE AVAILABILITY</div><h2 class="section-title">Available <span class="grad-text">Rides</span> Now 🛺</h2>
+<div class="table-wrap"><table style="width: 100%;"><thead><tr><th>🛣️ Route</th><th>🚗 Vehicle</th><th>💺 Available Seats</th><th>🕐 Departure</th><th>💰 Fare/Seat</th><th>🌤️ Weather Impact</th></tr></thead><tbody id="availTbody"></tbody></table></div>
+
+<!-- ENHANCED FUTURISTIC DEMAND FORECAST WITH MULTI-COLOR BARS -->
+<div class="demand-chart-container"><div class="demand-chart-title"><h3>📈 AI Neural Demand Forecast | <span style="color: var(--cyan);">Live Intelligence</span></h3><div class="demand-stats"><div class="demand-stat"><div class="dot" style="background: var(--accent1);"></div><span>Peak Demand</span></div><div class="demand-stat"><div class="dot" style="background: var(--yellow);"></div><span>High Demand</span></div><div class="demand-stat"><div class="dot" style="background: var(--cyan);"></div><span>Medium Demand</span></div><div class="demand-stat"><div class="dot" style="background: var(--green);"></div><span>Low Demand</span></div></div></div>
+<div class="demand-graph-elegant" id="elegantDemandGraph"></div>
+<div style="text-align: center; font-size: 0.75rem; color: var(--text2); margin-top: 10px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
+    <span>🔮 AI Prediction: Peak windows 8-9:30 AM & 5:30-7:30 PM</span>
+    <span>⚡ Dynamic pricing active during high demand</span>
+    <span>🌧️ Weather multiplier effect active</span>
+</div>
+</div>
+
+<div class="stats-grid" id="statsGrid"></div>
+
+<div class="dashboard-grid"><div class="dash-card reveal"><div class="dash-card-head"><h4>🌱 Eco Impact Today</h4><span style="color: var(--green);">+12% vs yesterday</span></div><div class="dash-card-body"><div class="eco-stat"><div class="eco-icon">🌿</div><div><div style="font-size: 0.78rem; color: var(--text3);">CO₂ Saved Today</div><div style="font-size: 1.3rem; font-weight: 800; color: var(--green);"><span data-count="142">0</span> kg</div></div></div><div class="eco-stat"><div class="eco-icon">⛽</div><div><div style="font-size: 0.78rem; color: var(--text3);">Fuel Saved</div><div style="font-size: 1.3rem; font-weight: 800; color: var(--green);"><span data-count="58">0</span> litres</div></div></div><div class="eco-stat"><div class="eco-icon">🚗</div><div><div style="font-size: 0.78rem; color: var(--text3);">Cars Off Road</div><div style="font-size: 1.3rem; font-weight: 800; color: var(--green);"><span data-count="340">0</span> vehicles</div></div></div></div></div><div class="dash-card reveal"><div class="dash-card-head"><h4>🏆 Your YaatriPoints</h4><span style="color: var(--yellow); font-weight: 700;">2,450 pts</span></div><div class="dash-card-body"><div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg3); border-radius: 12px; margin-bottom: 10px;"><span>🥇 Gold Rider Badge</span><span>+500</span></div><div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg3); border-radius: 12px; margin-bottom: 10px;"><span>🌱 Eco Champion</span><span>+300</span></div><div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg3); border-radius: 12px;"><span>⭐ 5-Star Rider</span><span>+200</span></div></div></div><div class="dash-card reveal"><div class="dash-card-head"><h4>⏰ Peak Rush Hours</h4><span>Coimbatore</span></div><div class="dash-card-body"><div style="display: flex; flex-direction: column; gap: 10px;"><div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(255,59,48,0.07); border-radius: 12px;"><div><strong>Gandhipuram → Peelamedu</strong><div style="font-size: 0.74rem;">8:00–9:30 AM & 5:30–7:30 PM</div></div><span style="color: var(--red);">🔴 High</span></div><div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(255,204,0,0.06); border-radius: 12px;"><div><strong>RS Puram → Tidel Park</strong><div style="font-size: 0.74rem;">9:00–10:00 AM & 6:00–8:00 PM</div></div><span style="color: var(--yellow);">🟡 Medium</span></div><div style="text-align: center; font-size: 0.73rem; color: var(--text3); padding-top: 8px;">💡 Book during off-peak to save up to ₹20 extra</div></div></div></div></div></div></section>
+
+<!-- Book Ride Section -->
+<section class="section" id="register"><div class="container"><div class="section-badge">📝 BOOK A RIDE</div><h2 class="section-title">Find Your <span class="grad-text">Co-Riders</span></h2>
+
+<div class="vehicle-selector"><div class="vehicle-tabs"><div class="vtab active" style="--v-color: var(--v-auto)" data-v="auto" data-fare="45" data-seats="3" data-emoji="🛺" data-name="Auto" onclick="selectVehicle(this)"><span class="v-badge">AI Pick</span><span class="v-icon">🛺</span><span class="v-name">Auto</span><span class="v-fare">₹45/seat</span></div><div class="vtab" style="--v-color: var(--v-taxi)" data-v="taxi" data-fare="72" data-seats="4" data-emoji="🚕" data-name="Taxi" onclick="selectVehicle(this)"><span class="v-icon">🚕</span><span class="v-name">Taxi</span><span class="v-fare">₹72/seat</span></div><div class="vtab" style="--v-color: var(--v-car)" data-v="car" data-fare="85" data-seats="4" data-emoji="🚗" data-name="Car" onclick="selectVehicle(this)"><span class="v-icon">🚗</span><span class="v-name">Car</span><span class="v-fare">₹85/seat</span></div><div class="vtab" style="--v-color: var(--v-bike)" data-v="bike" data-fare="28" data-seats="1" data-emoji="🏍️" data-name="Bike" onclick="selectVehicle(this)"><span class="v-icon">🏍️</span><span class="v-name">Bike</span><span class="v-fare">₹28/seat</span></div><div class="vtab" style="--v-color: var(--v-van)" data-v="van" data-fare="55" data-seats="6" data-emoji="🚐" data-name="Van" onclick="selectVehicle(this)"><span class="v-icon">🚐</span><span class="v-name">Van</span><span class="v-fare">₹55/seat</span></div><div class="vtab" style="--v-color: var(--v-ev)" data-v="ev" data-fare="48" data-seats="4" data-emoji="⚡" data-name="EV" onclick="selectVehicle(this)"><span class="v-icon">⚡</span><span class="v-name">EV</span><span class="v-fare">₹48/seat</span></div></div><div class="vehicle-info-bar"><div class="vib-item"><div class="vib-label">Fare/Seat</div><div class="vib-val" id="vFare">₹45</div></div><div class="vib-item"><div class="vib-label">ETA</div><div class="vib-val" id="vETA">12 min</div></div><div class="vib-item"><div class="vib-label">Capacity</div><div class="vib-val" id="vCap">3 seater</div></div><div class="vib-item"><div class="vib-label">Eco Rating</div><div class="vib-val" id="vEco" style="color: var(--green);">★★★★★</div></div><div class="vib-item"><div class="vib-label">Availability</div><div class="vib-val" style="color: var(--green);">High</div></div></div></div>
+
+<div class="grid-2"><div class="card reveal"><div class="card-head"><h3>📋 Journey Details</h3></div><div class="card-body"><form id="rideForm"><div class="row-2"><div class="field"><label>👤 Your Name</label><div class="input-box"><i class="fas fa-user ico"></i><input type="text" id="rName" placeholder="Enter your name" required></div></div><div class="field"><label>📧 Your Email</label><div class="input-box"><i class="fas fa-envelope ico"></i><input type="email" id="rEmail" placeholder="your@email.com" required></div></div></div><div class="row-2"><div class="field"><label>📍 Pickup Point</label><div class="input-box"><i class="fas fa-map-pin ico"></i><select id="pickup" required><option value="">-- Select Pickup --</option><option>Gandhipuram</option><option>RS Puram</option><option>Peelamedu</option><option>Saibaba Colony</option><option>Singanallur</option><option>Hopes College</option><option>Ukkadam</option><option>Podanur</option></select></div></div><div class="field"><label>🏁 Destination</label><div class="input-box"><i class="fas fa-flag-checkered ico"></i><select id="dest" required><option value="">-- Select Destination --</option><option>Gandhipuram</option><option>RS Puram</option><option>Peelamedu</option><option>Saibaba Colony</option><option>Singanallur</option><option>Hopes College</option><option>Ukkadam</option><option>Podanur</option></select></div></div></div><div class="row-2"><div class="field"><label>📅 Date of Ride</label><div class="input-box"><i class="fas fa-calendar ico"></i><input type="date" id="rDate" required></div></div><div class="field"><label>🕐 Time of Ride</label><div class="input-box"><i class="fas fa-clock ico"></i><input type="time" id="rTime" required></div></div></div><div class="field"><label>👥 Sharing Preference</label><div class="pill-group"><label class="pill-opt selected">👥 Anyone<input type="radio" name="gender" value="any" checked hidden></label><label class="pill-opt">👩 Women Only<input type="radio" name="gender" value="women" hidden></label><label class="pill-opt">👨 Men Only<input type="radio" name="gender" value="men" hidden></label></div></div>
+<div class="field"><label>💼 Your Role</label><div class="input-box"><i class="fas fa-briefcase ico"></i><select id="userRole" required><option value="">-- Select --</option><option>🎓 Student</option><option>💻 Working Professional</option><option>🏢 Business</option><option>👴 Senior Citizen</option><option>🏠 Homemaker</option></select></div></div>
+<div class="field"><label>📞 Emergency Contact (Mandatory)</label><div class="input-box"><i class="fas fa-phone-alt ico"></i><input type="tel" id="emergencyContact" placeholder="+91 98765 43210" required></div><div style="font-size: 0.7rem; color: var(--text3);">⚠️ SOS sends live location to this number & police</div></div>
+<div id="formErrorContainer" style="margin-bottom: 16px;"></div>
+<button type="submit" class="btn btn-primary btn-full btn-lg">🔍 Find My Co-Riders & Book</button></form>
+<div id="bookingConfirmation" style="display: none;"></div></div></div><div class="card reveal"><div class="card-head"><h3>📜 Your Booked Rides</h3></div><div class="card-body" id="rideMatches"><p style="text-align: center; color: var(--text3); padding: 50px;">📭 No rides booked yet.</p></div></div></div>
+
+<div style="display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end;"><button class="btn btn-danger" onclick="triggerEmergencySOS()"><i class="fas fa-exclamation-triangle"></i> 🆘 SOS</button><button class="btn btn-ghost" onclick="showNotif('📍 Location Shared', 'Live location sent to emergency contact', 'info')"><i class="fas fa-share-alt"></i> Share Location</button></div>
+
+<div class="emergency-section"><div><i class="fas fa-shield-alt" style="color: var(--red);"></i> <strong style="color: var(--red);">🚨 SAFETY FIRST</strong></div><div class="emergency-number"><a href="tel:+91112"><i class="fas fa-phone-alt"></i> 🚔 POLICE: 112</a><a href="tel:+911091" style="background: #ff5f50;"><i class="fas fa-female"></i> WOMEN: 1091</a></div></div></div></section>
+
+<!-- Pricing Section -->
+<section class="section" id="pricing"><div class="container"><div class="section-badge">💰 PRICING</div><h2 class="section-title">Compare & Save <span class="grad-text">Smart</span> 📊</h2><div class="price-compare-grid"><div class="price-card reveal"><div class="pc-amount">₹135</div><div>Solo Auto</div></div><div class="price-card featured reveal"><div class="pc-amount grad-text">₹45</div><div>Yaatri Shared</div><span class="pc-badge">✨ AI Recommended</span></div><div class="price-card reveal"><div class="pc-amount">₹210</div><div>Ola/Uber</div></div></div><div class="savings-callout reveal"><div><h3>💡 You Save ₹90 Every Ride</h3><p>₹5,400 saved per month!</p></div><div class="sc-amount">₹5,400</div></div></div></section>
+
+<!-- UPGRADED CO-RIDERS SECTION - VIBRANT & COLORFUL -->
+<section class="section section-alt" id="riders"><div class="container"><div class="section-badge">👥 COMMUNITY HUB</div><h2 class="section-title">Riders Near <span class="grad-text">Your Route</span> 🌍</h2>
+<div class="riders-premium-container">
+    <div class="rider-header-stats">
+        <div class="online-stats">
+            <div class="online-stat-badge"><i class="fas fa-circle" style="color: var(--green); font-size: 0.6rem;"></i> 342 Online Now</div>
+            <div class="online-stat-badge"><i class="fas fa-users"></i> 1,284 Total Riders</div>
+        </div>
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">✨ All</button>
+            <button class="filter-btn" data-filter="women">👩 Women Only</button>
+            <button class="filter-btn" data-filter="students">🎓 Students</button>
+            <button class="filter-btn" data-filter="nearby">📍 Nearby (2km)</button>
+        </div>
+    </div>
+    <div id="ridersListUpgraded" class="rider-cards-grid-upgraded"></div>
+    <div style="text-align: center; margin-top: 28px;">
+        <button class="btn btn-ghost" onclick="fetchUpgradedRiders()"><i class="fas fa-sync-alt"></i> 🔄 Refresh Matches</button>
+    </div>
+</div>
+</div></section>
+
+<!-- How It Works -->
+<section class="section" id="guide"><div class="container"><div class="section-badge">📖 HOW IT WORKS</div><h2 class="section-title">Start in <span class="grad-text">3 Simple</span> Steps</h2><div class="onboarding-steps"><div class="step-card reveal"><div class="step-num">1</div><h3>📝 Fill Form</h3><p>Enter pickup, destination & vehicle type</p></div><div class="step-card reveal"><div class="step-num">2</div><h3>🌦️ AI Weather Check</h3><p>Get real-time weather & vehicle suggestions</p></div><div class="step-card reveal"><div class="step-num">3</div><h3>💰 Share & Save</h3><p>Split fare equally, save up to 70%</p></div></div></div></section>
+
+<!-- Testimonials - NOW WITH 6 REVIEWS (upgraded from 3) -->
+<section class="section section-alt" id="testimonials"><div class="container"><div class="section-badge">⭐ REVIEWS</div><h2 class="section-title">What Riders <span class="grad-text">Say</span> 💬</h2>
+<div class="testi-grid">
+    <!-- Review 1 -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"The weather intelligence feature is brilliant! On rainy days, it suggests closed vehicles automatically! Saved me from getting drenched multiple times."</p><div class="testi-user"><div class="testi-av ta-1">PK</div><div>Priya K. <span style="font-size:0.7rem; color:var(--green);">✓ Verified</span></div></div></div>
+    <!-- Review 2 -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"Saved ₹100 daily going to college! The AI suggestions are spot on and the SOS feature gives me peace of mind. Best ride-sharing app in Coimbatore!"</p><div class="testi-user"><div class="testi-av ta-2">AR</div><div>Arjun R. <span style="font-size:0.7rem; color:var(--green);">✓ 45 rides</span></div></div></div>
+    <!-- Review 3 -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"Weather-based vehicle recommendations helped me choose the right ride during sudden rain! The co-rider matching is super fast. Highly recommended!"</p><div class="testi-user"><div class="testi-av ta-3">SM</div><div>Shalini M. <span style="font-size:0.7rem; color:var(--green);">✓ Student</span></div></div></div>
+    <!-- Review 4 - NEW -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"I was skeptical about ride sharing at first, but Yaatri changed my mind. The driver verification and live tracking made me feel completely safe. Plus I save ₹2000 every month!"</p><div class="testi-user"><div class="testi-av ta-4">RK</div><div>Rahul K. <span style="font-size:0.7rem; color:var(--green);">✓ 78 rides</span></div></div></div>
+    <!-- Review 5 - NEW -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"As a woman commuter, safety is my biggest concern. Yaatri's women-only ride option and SOS feature give me complete confidence. The AI weather suggestions are just the cherry on top!"</p><div class="testi-user"><div class="testi-av ta-5">NS</div><div>Neha S. <span style="font-size:0.7rem; color:var(--green);">✓ Super Rider</span></div></div></div>
+    <!-- Review 6 - NEW -->
+    <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><p>"The fare splitting is so fair and transparent! I love how the app shows exactly how much each person pays. Been using for 3 months now, saved over ₹6000 already. Keep it up Yaatri!"</p><div class="testi-user"><div class="testi-av ta-6">VP</div><div>Vikram P. <span style="font-size:0.7rem; color:var(--green);">✓ 112 rides</span></div></div></div>
+</div>
+</div></section>
+
+<!-- FAQ -->
+<section class="section" id="faq"><div class="container"><div class="section-badge">❓ FAQ</div><h2 class="section-title">Got <span class="grad-text">Questions?</span></h2><div class="faq-list"><div class="faq-item reveal"><button class="faq-question" onclick="toggleFAQ(this)"><span>🛺 How does Yaatri work?</span><span class="faq-icon">+</span></button><div class="faq-answer">AI matches you with co-riders on same route within seconds. Split fare equally.</div></div><div class="faq-item reveal"><button class="faq-question" onclick="toggleFAQ(this)"><span>🌦️ How does Weather Intelligence work?</span><span class="faq-icon">+</span></button><div class="faq-answer">We use OpenWeatherMap's free API to fetch real-time weather data for Coimbatore. Our AI analyzes temperature, rainfall, wind speed, and UV index to suggest the most comfortable vehicle for your journey.</div></div><div class="faq-item reveal"><button class="faq-question" onclick="toggleFAQ(this)"><span>🚨 Is SOS available?</span><span class="faq-icon">+</span></button><div class="faq-answer">Yes! Press SOS button to alert emergency contacts with live location.</div></div></div></div></section>
+
+<footer class="footer"><div class="footer-grid"><div class="footer-col"><h4>Yaatri</h4><p>Every Journey, Shared</p></div><div class="footer-col"><h4>Quick Links</h4><a href="#home">Home</a><a href="#register">Book Ride</a><a href="#faq">FAQ</a></div><div class="footer-col"><h4>Safety</h4><a href="#">SOS</a><a href="#">Privacy Policy</a></div><div class="footer-col"><h4>Contact</h4><a href="mailto:hello@yaatri.in">hello@yaatri.in</a><a href="tel:+919876543210">+91 98765 43210</a></div></div><div class="footer-bar"><p>© 2025 Yaatri — Coimbatore's #1 Ride Sharing Platform</p></div></footer>
+
+<nav class="mobile-nav"><div class="mobile-nav-inner"><a href="#home" class="mn-btn">🏠</a><a href="#dashboard" class="mn-btn">📊</a><a href="#register" class="mn-btn">🛺</a><a href="#riders" class="mn-btn">👥</a><a href="#faq" class="mn-btn">❓</a></div></nav>
+<button class="fab" onclick="document.querySelector('#register').scrollIntoView({behavior:'smooth'})">🛺</button>
+
+<script>
+// ============ WEATHER API INTEGRATION ============
+const WEATHER_API_KEY = "YOUR_API_KEY"; // Replace with your OpenWeatherMap API key
+const COIMBATORE_LAT = 11.0168;
+const COIMBATORE_LON = 76.9558;
+
+// ENHANCED LIVE DATA - 12+ ROUTES WITH REALISTIC DATA
+let availableVehicles = [
+    { route: "Gandhipuram → Peelamedu", vehicle: "🛺 Auto", seats: 3, time: "8:00 AM", fare: 45, weather: "☀️ Clear", demand: "high" },
+    { route: "RS Puram → Tidel Park", vehicle: "🚕 Taxi", seats: 4, time: "8:30 AM", fare: 72, weather: "🌤️ Mild", demand: "high" },
+    { route: "Hopes College → Singanallur", vehicle: "🚗 Car", seats: 2, time: "9:00 AM", fare: 85, weather: "☀️ Sunny", demand: "medium" },
+    { route: "Saibaba Colony → Gandhipuram", vehicle: "🚐 Van", seats: 5, time: "7:45 AM", fare: 55, weather: "🌥️ Cloudy", demand: "medium" },
+    { route: "Peelamedu → Gandhipuram", vehicle: "🏍️ Bike", seats: 1, time: "10:00 AM", fare: 28, weather: "☀️ Clear", demand: "low" },
+    { route: "Singanallur → RS Puram", vehicle: "⚡ EV", seats: 4, time: "9:30 AM", fare: 48, weather: "🌤️ Mild", demand: "medium" },
+    { route: "Ukkadam → Gandhipuram", vehicle: "🛺 Auto", seats: 2, time: "8:15 AM", fare: 38, weather: "🌥️ Cloudy", demand: "high" },
+    { route: "Podanur → Peelamedu", vehicle: "🚕 Taxi", seats: 3, time: "7:30 AM", fare: 68, weather: "🌦️ Light Rain", demand: "high" },
+    { route: "RS Puram → Saibaba Colony", vehicle: "⚡ EV", seats: 3, time: "9:15 AM", fare: 42, weather: "☀️ Clear", demand: "medium" },
+    { route: "Gandhipuram → Hopes College", vehicle: "🚐 Van", seats: 6, time: "8:45 AM", fare: 52, weather: "🌤️ Mild", demand: "high" },
+    { route: "Peelamedu → Ukkadam", vehicle: "🏍️ Bike", seats: 1, time: "11:00 AM", fare: 32, weather: "☀️ Sunny", demand: "low" },
+    { route: "Singanallur → Hopes College", vehicle: "🛺 Auto", seats: 3, time: "10:30 AM", fare: 44, weather: "🌤️ Mild", demand: "medium" },
+    { route: "RS Puram → Gandhipuram", vehicle: "🚗 Car", seats: 4, time: "5:00 PM", fare: 78, weather: "🌙 Evening", demand: "high" },
+    { route: "Peelamedu → RS Puram", vehicle: "⚡ EV", seats: 3, time: "5:30 PM", fare: 46, weather: "🌙 Evening", demand: "high" }
+];
+
+let currentSelectedVehicle = { emoji: "🛺", name: "Auto", fare: 45, seats: 3 };
+let currentWeather = { temp: 30, condition: "Clear", humidity: 60, wind: 12, icon: "🌤️", description: "Clear sky" };
+
+// ========== UPGRADED RIDERS DATA (VIBRANT & COLORFUL) ==========
+const upgradedRidersData = [
+    { id: 1, name: "Priya Sharma", age: 23, profession: "Student", rating: 4.9, trust: 98, route: "Gandhipuram → Peelamedu", distance: 0.8, gender: "women", avatar: "PS", online: true, badge: "Eco Warrior", match: 95, rides: 127 },
+    { id: 2, name: "Arjun Kumar", age: 28, profession: "Software Dev", rating: 4.8, trust: 94, route: "Peelamedu → RS Puram", distance: 1.2, gender: "any", avatar: "AK", online: true, badge: "Top Rider", match: 88, rides: 342 },
+    { id: 3, name: "Meera Nair", age: 22, profession: "Student", rating: 5.0, trust: 99, route: "RS Puram → Gandhipuram", distance: 0.5, gender: "women", avatar: "MN", online: true, badge: "Punctual", match: 98, rides: 89 },
+    { id: 4, name: "Rahul Verma", age: 32, profession: "Business", rating: 4.7, trust: 91, route: "Peelamedu → Singanallur", distance: 2.1, gender: "any", avatar: "RV", online: false, badge: "Premium", match: 82, rides: 567 },
+    { id: 5, name: "Divya Krishnan", age: 26, profession: "Doctor", rating: 4.9, trust: 97, route: "Gandhipuram → Hopes College", distance: 1.0, gender: "women", avatar: "DK", online: true, badge: "Superhost", match: 96, rides: 203 },
+    { id: 6, name: "Surya M", age: 24, profession: "Student", rating: 4.6, trust: 89, route: "Saibaba Colony → Peelamedu", distance: 1.8, gender: "any", avatar: "SM", online: true, badge: "New", match: 78, rides: 45 }
+];
+
+function renderUpgradedRiders(filter = "all") {
+    let filtered = upgradedRidersData.filter(r => {
+        if (filter === "women") return r.gender === "women";
+        if (filter === "students") return r.profession === "Student";
+        if (filter === "nearby") return r.distance <= 2.0;
+        return true;
+    });
+    
+    let container = document.getElementById("ridersListUpgraded");
+    if (!container) return;
+    
+    container.innerHTML = filtered.map(r => `
+        <div class="rider-card-upgraded" data-id="${r.id}">
+            <div class="card-glow-effect"></div>
+            <div class="rider-profile-row">
+                <div class="rider-avatar-xl" style="background: linear-gradient(135deg, #FF5F1F, #FFB080);">
+                    ${r.avatar}
+                    ${r.online ? '<span class="online-indicator"></span>' : ''}
+                </div>
+                <div class="rider-name-badge">
+                    <h4>${r.name} <span class="rating-star">⭐ ${r.rating}</span></h4>
+                    <div style="display: flex; gap: 8px; margin-top: 5px;">
+                        <span style="font-size: 0.7rem; background: rgba(255,95,31,0.15); padding: 2px 8px; border-radius: 20px;">🏅 ${r.badge}</span>
+                        <span style="font-size: 0.7rem; color: var(--text3);">🚗 ${r.rides} rides</span>
+                    </div>
+                </div>
+            </div>
+            <div class="rider-details-grid">
+                <span class="detail-chip"><i class="fas fa-briefcase"></i> ${r.profession}</span>
+                <span class="detail-chip"><i class="fas fa-map-marker-alt"></i> ${r.route}</span>
+                <span class="detail-chip"><i class="fas fa-walking"></i> ${r.distance} km away</span>
+                <span class="detail-chip"><i class="fas fa-venus-mars"></i> ${r.gender === 'women' ? '👩 Women Only' : '👥 Anyone'}</span>
+            </div>
+            <div class="trust-score-section">
+                <span>🔒 Trust Score</span>
+                <div class="trust-bar-bg"><div class="trust-bar-fill-custom" style="width: ${r.trust}%;"></div></div>
+                <span style="font-weight: 700; color: var(--cyan);">${r.trust}%</span>
+            </div>
+            <div class="match-confidence">
+                <i class="fas fa-chart-line" style="color: var(--purple2);"></i>
+                <span>${r.match}% route match confidence • Shared route for 6.2km</span>
+            </div>
+            <button class="match-btn-upgraded" onclick="matchWithRiderUpgraded('${r.name}')">
+                <i class="fas fa-handshake"></i> Request to Ride Together
+            </button>
+        </div>
+    `).join('');
+}
+
+function matchWithRiderUpgraded(name) {
+    showNotif("🤝 Match Request Sent!", `You requested to ride with ${name}. They'll be notified shortly.`, "success");
+}
+
+function fetchUpgradedRiders() {
+    renderUpgradedRiders();
+    showNotif("🔄 Updated", "Refreshed nearby riders list", "info");
+}
+
+// Filter buttons event listeners
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        renderUpgradedRiders(this.dataset.filter);
+    });
+});
+
+// ========== FORM VALIDATION WITH ERROR MESSAGES (Assignment 1) ==========
+function showFormError(message) {
+    let container = document.getElementById('formErrorContainer');
+    if (container) {
+        container.innerHTML = `<div class="error-message"><i class="fas fa-exclamation-triangle"></i> ${message}</div>`;
+        setTimeout(() => {
+            if (container.firstChild) container.removeChild(container.firstChild);
+        }, 4000);
+    }
+}
+
+function validateEmail(email) {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+}
+
+// ========== setTimeout Welcome Message (Assignment 1) ==========
+setTimeout(() => {
+    const welcomeDiv = document.createElement('div');
+    welcomeDiv.className = 'welcome-timeout-message';
+    welcomeDiv.innerHTML = '<i class="fas fa-hand-peace"></i> Welcome to Yaatri! Ready to save on your commute? 🚀';
+    document.body.appendChild(welcomeDiv);
+    setTimeout(() => {
+        if (welcomeDiv && welcomeDiv.remove) welcomeDiv.remove();
+    }, 5000);
+}, 3000);
+
+// ENHANCED DEMAND CHART
+function buildElegantDemandChart() {
+    let hours = ['6AM', '7AM', '8AM', '9AM', '10AM', '11AM', '12PM', '1PM', '2PM', '3PM', '4PM', '5PM', '6PM', '7PM', '8PM', '9PM'];
+    let demands = [12, 28, 92, 100, 78, 62, 58, 54, 48, 56, 72, 94, 98, 86, 64, 38];
+    let container = document.getElementById('elegantDemandGraph');
+    if (!container) return;
+    
+    container.innerHTML = hours.map((h, i) => {
+        let demandVal = demands[i];
+        let barColor;
+        if (demandVal >= 85) barColor = `linear-gradient(180deg, var(--accent1) 0%, #FF5F1F 100%)`;
+        else if (demandVal >= 70) barColor = `linear-gradient(180deg, var(--yellow) 0%, #FFAA00 100%)`;
+        else if (demandVal >= 45) barColor = `linear-gradient(180deg, var(--cyan) 0%, #00A0CC 100%)`;
+        else barColor = `linear-gradient(180deg, var(--green) 0%, #1AA050 100%)`;
+        
+        return `<div class="bar-wrapper" style="flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; max-width:55px;">
+            <div class="bar" style="height: ${demandVal}px; width:100%; background: ${barColor}; border-radius: 8px 8px 4px 4px;"></div>
+            <div class="bar-label">${h}</div>
+        </div>`;
+    }).join('');
+}
+
+function updateAvailabilityTable() {
+    let tbody = document.getElementById('availTbody');
+    if (!tbody) return;
+    tbody.innerHTML = availableVehicles.map((v, i) => {
+        let seatClass = v.seats === 0 ? 'no-seats-row' : 'clickable-row';
+        let seatColor = v.seats >= 3 ? 'seat-green' : (v.seats >= 1 ? 'seat-yellow' : 'seat-red');
+        let seatIcon = v.seats >= 3 ? '🟢' : (v.seats >= 1 ? '🟡' : '🔴');
+        let seatText = v.seats > 0 ? `${seatIcon} ${v.seats} seat${v.seats !== 1 ? 's' : ''}` : '🔴 No seats';
+        let weatherIcon = v.weather || (v.demand === 'high' ? '🔥' : v.demand === 'medium' ? '📈' : '✅');
+        return `<tr class="${seatClass}" onclick="selectFromTable(${i})"><tr>${v.route}</td><td>${v.vehicle}</td><td class="seat-highlight ${seatColor}">${seatText}</td><td>⏰ ${v.time}</td><td>₹${v.fare}</td><td style="font-size:0.7rem;">${weatherIcon} ${v.weather || (v.demand === 'high' ? 'Peak Demand' : 'Normal')}</td></tr>`;
+    }).join('');
+}
+
+function selectFromTable(index) {
+    let v = availableVehicles[index];
+    if (v.seats === 0) { showNotif('No Seats', 'This ride is full!', 'error'); return; }
+    document.getElementById('pickup').value = v.route.split('→')[0].trim();
+    document.getElementById('dest').value = v.route.split('→')[1].trim();
+    document.querySelector('#register').scrollIntoView({ behavior: 'smooth' });
+    showNotif('Route Selected', v.route, 'success');
+}
+
+function reduceSeatFromRoute(pickup, dest) {
+    let routeStr = `${pickup} → ${dest}`;
+    let idx = availableVehicles.findIndex(v => v.route === routeStr);
+    if (idx !== -1 && availableVehicles[idx].seats > 0) {
+        availableVehicles[idx].seats--;
+        updateAvailabilityTable();
+        return true;
+    }
+    return false;
+}
+
+function selectVehicle(tab) {
+    document.querySelectorAll('.vtab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentSelectedVehicle = { emoji: tab.dataset.emoji, name: tab.dataset.name, fare: tab.dataset.fare, seats: parseInt(tab.dataset.seats) };
+    document.getElementById('vFare').innerText = '₹' + tab.dataset.fare;
+    document.getElementById('vETA').innerText = (tab.dataset.fare == 45 ? '12' : tab.dataset.fare == 72 ? '8' : tab.dataset.fare == 85 ? '6' : tab.dataset.fare == 28 ? '5' : tab.dataset.fare == 55 ? '14' : '10') + ' min';
+    document.getElementById('vCap').innerText = tab.dataset.seats + ' seater';
+}
+
+async function fetchWeatherData() {
+    try {
+        // Using free mock data - replace with actual API call if you have API key
+        currentWeather = {
+            temp: Math.floor(Math.random() * 8) + 28,
+            condition: "Clear",
+            description: "Sunny",
+            humidity: Math.floor(Math.random() * 30) + 50,
+            wind: Math.floor(Math.random() * 15) + 5,
+            icon: "☀️"
+        };
+        updateWeatherUI();
+        updateAIRecommendation();
+        document.getElementById('weatherUpdateTime').innerHTML = `<i class="fas fa-sync-alt"></i> ${new Date().toLocaleTimeString()}`;
+    } catch (error) {
+        console.error("Weather API Error:", error);
+        useFallbackWeather();
+    }
+}
+
+function useFallbackWeather() {
+    currentWeather = {
+        temp: Math.floor(Math.random() * 8) + 28,
+        condition: "Clear",
+        description: "Sunny",
+        humidity: Math.floor(Math.random() * 30) + 50,
+        wind: Math.floor(Math.random() * 15) + 5,
+        icon: "☀️"
+    };
+    updateWeatherUI();
+    updateAIRecommendation();
+}
+
+function updateWeatherUI() {
+    document.getElementById('weatherIcon').innerHTML = currentWeather.icon;
+    document.getElementById('weatherTemp').innerHTML = `${currentWeather.temp}°C`;
+    document.getElementById('weatherDesc').innerHTML = currentWeather.description;
+    document.getElementById('weatherHumidity').innerHTML = currentWeather.humidity;
+    document.getElementById('weatherWind').innerHTML = currentWeather.wind;
+    document.getElementById('weatherUV').innerHTML = "Moderate";
+}
+
+function updateAIRecommendation() {
+    const temp = currentWeather.temp;
+    const condition = currentWeather.condition;
+    let bestVehicle = { emoji: "🛺", name: "Auto", fare: 45, reason: "Balanced weather condition. Auto offers the best value for money with good ventilation." };
+    if (condition === "Rain" || condition === "Drizzle" || condition === "Thunderstorm") {
+        bestVehicle = { emoji: "🚗", name: "Car", fare: 85, reason: "🌧️ Rain detected! Closed vehicles like Car or Auto are recommended to keep you dry and comfortable." };
+    } else if (temp > 35) {
+        bestVehicle = { emoji: "🚗", name: "Car", fare: 85, reason: `☀️ Very hot today (${temp}°C)! Air-conditioned Car or EV recommended for maximum comfort.` };
+    } else if (temp > 30 && temp <= 35) {
+        bestVehicle = { emoji: "🛺", name: "Auto", fare: 45, reason: "🌤️ Warm but pleasant! Auto with good ventilation is perfect and budget-friendly." };
+    } else if (temp >= 22 && temp <= 29) {
+        bestVehicle = { emoji: "🏍️", name: "Bike", fare: 28, reason: "🍃 Perfect weather for a Bike ride! Cool breeze and enjoy the scenic commute." };
+    } else if (temp < 22) {
+        bestVehicle = { emoji: "🚐", name: "Van", fare: 55, reason: "❄️ Slightly cool! A Van or Car with windows up will keep you cozy." };
+    }
+    document.getElementById('recReason').innerHTML = bestVehicle.reason;
+}
+
+function selectSuggestedVehicle(vehicleType) {
+    const tabs = document.querySelectorAll('.vtab');
+    let targetTab = null;
+    tabs.forEach(tab => { if (tab.dataset.v === vehicleType) targetTab = tab; });
+    if (targetTab) { targetTab.click(); showNotif('🌦️ AI Suggestion', `Switched to ${targetTab.dataset.name} based on current weather conditions!`, 'success'); document.querySelector('#register').scrollIntoView({ behavior: 'smooth' }); }
+}
+
+function getCoRiders(seats) {
+    if (seats === 1) return [];
+    return [
+        { name: "Priya Sharma", rating: 4.9, trust: 98, profession: "Student", preference: "👩 Women Only", avatar: "PS" },
+        { name: "Arjun Kumar", rating: 4.8, trust: 94, profession: "IT Professional", preference: "👥 Anyone", avatar: "AK" }
+    ];
+}
+
+// ========== FORM SUBMIT WITH VALIDATION (Enhanced Error Display) ==========
+document.getElementById('rideForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Clear previous errors
+    document.getElementById('formErrorContainer').innerHTML = '';
+    
+    let name = document.getElementById('rName').value.trim();
+    let email = document.getElementById('rEmail').value.trim();
+    let pickup = document.getElementById('pickup').value;
+    let dest = document.getElementById('dest').value;
+    let emergencyContact = document.getElementById('emergencyContact').value.trim();
+    let role = document.getElementById('userRole').value;
+    let fare = currentSelectedVehicle.fare;
+    
+    // Validation with error messages
+    if (!name) { showFormError('❌ Please enter your name'); document.getElementById('rName').classList.add('field-error'); return; }
+    document.getElementById('rName').classList.remove('field-error');
+    
+    if (!email) { showFormError('❌ Please enter your email address'); document.getElementById('rEmail').classList.add('field-error'); return; }
+    if (!validateEmail(email)) { showFormError('❌ Please enter a valid email address (e.g., name@example.com)'); document.getElementById('rEmail').classList.add('field-error'); return; }
+    document.getElementById('rEmail').classList.remove('field-error');
+    
+    if (!pickup) { showFormError('❌ Please select a pickup location'); return; }
+    if (!dest) { showFormError('❌ Please select a destination'); return; }
+    if (pickup === dest) { showFormError('❌ Pickup and destination cannot be the same'); return; }
+    if (!emergencyContact) { showFormError('❌ Emergency contact is mandatory for your safety!'); return; }
+    if (!role) { showFormError('❌ Please select your role'); return; }
+    
+    let routeExists = availableVehicles.find(v => v.route === `${pickup} → ${dest}`);
+    if (!routeExists || routeExists.seats === 0) { showFormError('❌ This ride is fully booked! Please choose another route.'); return; }
+    
+    reduceSeatFromRoute(pickup, dest);
+    
+    let coRiders = getCoRiders(currentSelectedVehicle.seats);
+    let coRiderHtml = coRiders.length === 0 ? '<div class="info-chip">🚫 No co-riders - Solo ride!</div>' : coRiders.map(c => `<div class="info-chip"><strong>${c.name}</strong><br>★ ${c.rating} · Trust ${c.trust}%<br>${c.profession}</div>`).join('');
+    
+    let html = `<div class="booking-confirmation"><h3 style="color: var(--green);">✅ Booking Confirmed! ${currentSelectedVehicle.emoji}</h3>
+        <div><h4>👥 Your Co-Riders</h4><div class="info-grid">${coRiderHtml}</div></div>
+        <div><h4>🚗 Driver & Vehicle</h4><div class="info-grid"><div class="info-chip"><strong>Rajan Kumar</strong><br>★ 4.9 · 8 years</div><div class="info-chip">${currentSelectedVehicle.emoji} ${currentSelectedVehicle.name}<br>TN 05 AB 4321</div><div class="info-chip">⏱️ ETA: 6 min<br>📏 2.4 km away</div><div class="info-chip">💰 ₹${fare}/seat<br>🚀 Shared with ${coRiders.length} others</div></div></div>
+        <div style="background: rgba(61,142,224,0.1); border-radius: 12px; padding: 10px; text-align: center;"><i class="fas fa-shield-alt"></i> All riders & driver are ID verified</div></div>`;
+    document.getElementById('bookingConfirmation').style.display = 'block';
+    document.getElementById('bookingConfirmation').innerHTML = html;
+    
+    let ride = { id: Date.now(), name, email, pickup, dest, fare, vehicle: currentSelectedVehicle.name, role, emergencyContact, date: new Date().toLocaleString() };
+    let rides = JSON.parse(localStorage.getItem('yaatri_rides') || '[]');
+    rides.unshift(ride);
+    localStorage.setItem('yaatri_rides', JSON.stringify(rides.slice(0, 20)));
+    showNotif('✅ Ride Booked!', `${pickup} → ${dest} confirmed. Fare ₹${fare}/seat`, 'success');
+    showRides();
+    document.getElementById('bookingConfirmation').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => { openTracking(pickup, dest, fare); }, 1000);
+    setTimeout(() => { openDriverModal(fare); }, 3000);
+});
+
+function openTracking(from, to, fare) {
+    document.getElementById('trackFare').innerText = '₹' + fare;
+    document.getElementById('trackDist').innerText = '0 km';
+    document.getElementById('trackETA').innerText = '18 min';
+    document.getElementById('trackProgress').style.width = '0%';
+    document.getElementById('trackAuto').style.left = '0%';
+    document.getElementById('trackingModal').classList.add('show');
+    let progress = 0;
+    if (window.trackInterval) clearInterval(window.trackInterval);
+    window.trackInterval = setInterval(() => {
+        progress = Math.min(progress + 1, 100);
+        let p = progress / 100;
+        document.getElementById('trackProgress').style.width = progress + '%';
+        document.getElementById('trackAuto').style.left = Math.max(0, progress - 2) + '%';
+        document.getElementById('trackDist').innerText = (14.2 * p).toFixed(1) + ' km';
+        document.getElementById('trackETA').innerText = Math.round(18 * (1 - p)) + ' min';
+        if (progress >= 100) { clearInterval(window.trackInterval); showNotif('🎉 Arrived!', 'Destination reached!', 'success'); }
+    }, 200);
+}
+
+function openDriverModal(fare) { document.getElementById('dmFare').innerText = '₹' + fare; document.getElementById('driverModal').classList.add('show'); }
+function closeTracking() { document.getElementById('trackingModal').classList.remove('show'); if (window.trackInterval) clearInterval(window.trackInterval); }
+function closeDriverModal() { document.getElementById('driverModal').classList.remove('show'); }
+function showRides() {
+    let rides = JSON.parse(localStorage.getItem('yaatri_rides') || '[]');
+    let container = document.getElementById('rideMatches');
+    if (!rides.length) { container.innerHTML = '<p style="text-align:center; color:var(--text3); padding:40px;">📭 No rides booked yet.</p>'; return; }
+    container.innerHTML = rides.map(r => `<div style="background: var(--bg3); border-radius: 12px; padding: 15px; margin-bottom: 10px;"><h4>${r.pickup} → ${r.dest}</h4><div>${r.vehicle} · ₹${r.fare}/seat</div><div>📅 ${r.date}</div><div>👤 Role: ${r.role || 'Not specified'}</div></div>`).join('');
+}
+
+function loadStats() {
+    let grid = document.getElementById('statsGrid');
+    if (grid) grid.innerHTML = `<div class="stat-card"><div class="st-icon orange">🛺</div><div class="st-val">161</div><div class="st-lbl">Active Rides</div></div><div class="stat-card"><div class="st-icon blue">👨‍✈️</div><div class="st-val">102</div><div class="st-lbl">Drivers Online</div></div><div class="stat-card"><div class="st-icon green">👥</div><div class="st-val">415</div><div class="st-lbl">Riders Matched</div></div><div class="stat-card"><div class="st-icon purple">💰</div><div class="st-val">₹99</div><div class="st-lbl">Avg Savings</div></div>`;
+}
+
+// Auth Utilities
+let currentUser = JSON.parse(localStorage.getItem('yaatri_user') || 'null');
+function updateUI() {
+    let authBtns = document.getElementById('authBtns');
+    let userMenu = document.getElementById('userMenu');
+    if (currentUser) {
+        authBtns.style.display = 'none';
+        userMenu.classList.add('active');
+        document.getElementById('userName').innerText = currentUser.name?.split(' ')[0] || 'User';
+        document.getElementById('userAv').innerText = (currentUser.name?.charAt(0) || 'U').toUpperCase();
+    } else { authBtns.style.display = 'flex'; userMenu.classList.remove('active'); }
+}
+function doLogin() { let email = document.getElementById('lEmail')?.value; if (email) { currentUser = { name: "User", email }; localStorage.setItem('yaatri_user', JSON.stringify(currentUser)); updateUI(); closeModal('loginModal'); showNotif('Welcome', 'Logged in!', 'success'); } }
+function doSignup() { let name = document.getElementById('sName')?.value; if (name) { currentUser = { name, email: document.getElementById('sEmail')?.value }; localStorage.setItem('yaatri_user', JSON.stringify(currentUser)); updateUI(); closeModal('signupModal'); showNotif('Welcome', 'Account created!', 'success'); } }
+function doLogout() { currentUser = null; localStorage.removeItem('yaatri_user'); updateUI(); showNotif('Logged out', 'See you soon', 'info'); }
+function openModal(id) { document.getElementById(id).classList.add('show'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); document.body.style.overflow = ''; }
+function switchModal(from, to) { closeModal(from); openModal(to); }
+function toggleMenu() { document.getElementById('navLinks').classList.toggle('open'); }
+function toggleDropdown() { document.getElementById('userDropdown').classList.toggle('show'); }
+function toggleFAQ(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+function showNotif(title, msg, type) {
+    let center = document.getElementById('notifCenter');
+    let notif = document.createElement('div');
+    notif.className = `notif-item ${type}`;
+    notif.innerHTML = `<div><strong>${title}</strong><br>${msg}</div><button onclick="this.parentElement.remove()">✕</button>`;
+    center.appendChild(notif);
+    setTimeout(() => notif.classList.add('show'), 10);
+    setTimeout(() => { notif.classList.remove('show'); setTimeout(() => notif.remove(), 300); }, 5000);
+}
+
+function triggerEmergencySOS() {
+    let emergencyNum = document.getElementById('emergencyContact')?.value || "Your emergency contact";
+    if (!emergencyNum || emergencyNum === "") {
+        showNotif('⚠️ Emergency Contact Required', 'Please add your emergency contact number before using SOS!', 'error');
+        return;
+    }
+    if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            let mapsLink = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+            showNotif('🚨 SOS ALERT', `Alert sent to ${emergencyNum} & Police!`, 'error');
+            let alertDiv = document.createElement('div');
+            alertDiv.className = 'notif-item error show';
+            alertDiv.style.position = 'fixed'; alertDiv.style.bottom = '100px'; alertDiv.style.left = '20px'; alertDiv.style.right = '20px'; alertDiv.style.maxWidth = '400px'; alertDiv.style.zIndex = '10000';
+            alertDiv.innerHTML = `<i class="fas fa-exclamation-triangle" style="color: red; font-size: 1.5rem;"></i><div><strong style="color: red;">🚨 EMERGENCY ACTIVATED</strong><br>📍 Live location sent to ${emergencyNum}<br><a href="${mapsLink}" target="_blank" style="color: var(--cyan);">📡 View Live Location →</a></div><button onclick="this.parentElement.remove()">✕</button>`;
+            document.body.appendChild(alertDiv);
+            setTimeout(() => alertDiv.remove(), 15000);
+        }, () => { showNotif('SOS', `Alert sent to ${emergencyNum}!`, 'error'); });
+    } else { showNotif('SOS', `Alert sent to ${emergencyNum}!`, 'error'); }
+}
+
+// Initialize
+window.addEventListener('load', () => {
+    setTimeout(() => document.getElementById('preloader')?.classList.add('hide'), 2000);
+    updateAvailabilityTable();
+    buildElegantDemandChart();
+    loadStats();
+    showRides();
+    renderUpgradedRiders();
+    updateUI();
+    document.getElementById('rDate').setAttribute('min', new Date().toISOString().split('T')[0]);
+    fetchWeatherData();
+    setInterval(fetchWeatherData, 600000);
+    document.querySelectorAll('.reveal').forEach(el => new IntersectionObserver(e => e.forEach(entry => entry.isIntersecting && entry.target.classList.add('visible')), { threshold: 0.1 }).observe(el));
+    document.querySelectorAll('[data-count]').forEach(el => { let target = parseInt(el.dataset.count), curr = 0; let obs = new IntersectionObserver(entries => { if (entries[0].isIntersecting) { let int = setInterval(() => { curr = Math.min(curr + Math.ceil(target / 50), target); el.innerText = curr; if (curr >= target) clearInterval(int); }, 30); obs.unobserve(el); } }); obs.observe(el); });
+});
+document.addEventListener('mousemove', (e) => { let glow = document.getElementById('cursorGlow'); if (glow) { glow.style.left = e.clientX + 'px'; glow.style.top = e.clientY + 'px'; } });
+window.addEventListener('scroll', () => { document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 60); });
+setInterval(() => { let d = new Date(); let clock = document.getElementById('liveClock'); if (clock) clock.innerText = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+document.querySelectorAll('.pill-opt').forEach(p => { p.addEventListener('click', function () { document.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('selected')); this.classList.add('selected'); if (this.querySelector('input')) this.querySelector('input').checked = true; }); });
+</script>
+</body>
+</html>
