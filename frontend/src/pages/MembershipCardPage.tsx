@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Download, QrCode, Share2, ShieldCheck, Check } from 'lucide-react';
+import { Download, QrCode, Share2, Check, ShieldCheck } from 'lucide-react';
 import { DriverLayout } from '../components/DriverLayout';
 import api, { getApiError } from '../services/api';
+import './MembershipCardPage.css';
 
 export const MembershipCardPage: React.FC = () => {
   const [card, setCard] = useState<any>(null);
   const [driverInfo, setDriverInfo] = useState<any>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isFlipped, setIsFlipped] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -51,120 +53,203 @@ export const MembershipCardPage: React.FC = () => {
 
   return (
     <DriverLayout title="Driver Membership Card">
-      <div className="max-w-3xl mx-auto space-y-6 animate-subtle-in">
+      <div className="max-w-3xl mx-auto space-y-6">
         {error && (
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
         )}
 
         {card && (
           <>
-            {/* Digital Membership Card */}
-            <div className="rounded-3xl bg-gradient-to-br from-white via-[#F2FBFC] to-[#CCF0F2] border-2 border-[#80D8DE] shadow-md overflow-hidden">
-              <div className="bg-[#0D5C63] px-6 py-4 flex items-center justify-between text-white">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white text-[#0D5C63] flex items-center justify-center font-bold text-sm">
-                    RC
-                  </div>
-                  <div>
-                    <div className="font-bold tracking-wide text-base">RIDE CIRCLE</div>
-                    <div className="text-[11px] text-white/80 uppercase tracking-wider">
-                      Official Driver Membership Card
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-bold ${
-                    card.membershipStatus === 'ACTIVE'
-                      ? 'bg-white text-[#0D5C63]'
-                      : 'bg-amber-100 text-amber-900'
-                  }`}
-                >
-                  {card.membershipStatus}
-                </span>
-              </div>
+            {/* Hanging Lanyard & 3D Flip Physical ID Card */}
+            <div className="rc-id-stage">
+              <div className="rc-lanyard-rig rc-animate-drop">
+                <div className="rc-strap" />
+                <div className="rc-metal-clip" />
 
-              <div className="p-6 sm:p-8 grid sm:grid-cols-[1fr_auto] gap-6 items-center">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-[#E6F7F8] border border-[#80D8DE] flex items-center justify-center font-bold text-xl text-[#0D5C63] overflow-hidden shrink-0">
-                      {driverInfo?.profilePhoto ? (
-                        <img
-                          src={driverInfo.profilePhoto}
-                          alt={card.driverName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        card.driverName?.charAt(0)
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Flip Driver Membership Card"
+                  onClick={() => setIsFlipped((f) => !f)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setIsFlipped((f) => !f);
+                    }
+                  }}
+                  className={`rc-card-wrapper ${isFlipped ? 'rc-is-flipped' : ''}`}
+                >
+                  {/* FRONT SIDE */}
+                  <div className="rc-id-card">
+                    <div className="rc-holo-sheen" />
+
+                    {/* Header */}
+                    <div className="bg-gradient-to-br from-[#094348] via-[#0D5C63] to-[#137A82] px-5 pt-4 pb-10 text-white text-center relative">
+                      <div className="w-11 h-2 bg-[#E6F7F8] rounded-full mx-auto mb-3 shadow-inner" />
+                      <div className="flex items-center justify-center gap-2 font-bold text-base tracking-wide">
+                        <span className="bg-white/20 px-2 py-0.5 rounded-md text-xs font-extrabold">RC</span>
+                        <span>RIDE CIRCLE</span>
+                      </div>
+                      <div className="text-[10px] uppercase tracking-[1.5px] opacity-85 mt-1">
+                        Official Driver Membership
+                      </div>
+                    </div>
+
+                    {/* Profile Photo */}
+                    <div className="w-[92px] h-[92px] rounded-full bg-white p-1 -mt-9 mx-auto mb-2.5 shadow-md relative z-[2] rc-reveal rc-delay-1">
+                      <div className="w-full h-full rounded-full bg-gradient-to-br from-[#CCF0F2] to-[#80D8DE] flex items-center justify-center text-3xl font-extrabold text-[#0D5C63] overflow-hidden">
+                        {driverInfo?.profilePhoto ? (
+                          <img
+                            src={driverInfo.profilePhoto}
+                            alt={card.driverName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          card.driverName?.charAt(0)
+                        )}
+                      </div>
+                      {card.verificationStatus === 'VERIFIED' && (
+                        <div
+                          title="Verified Driver"
+                          className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-[#0D5C63] text-white border-2 border-white text-[10px] flex items-center justify-center font-bold"
+                        >
+                          ✓
+                        </div>
                       )}
                     </div>
+
+                    {/* Driver Name & ID */}
+                    <div className="text-center px-5 rc-reveal rc-delay-2">
+                      <h2 className="text-xl font-extrabold text-[#1F2933] leading-tight">
+                        {card.driverName}
+                      </h2>
+                      <div className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#E6F7F8] text-[#0D5C63] text-[11px] font-bold tracking-wide border border-[#CCF0F2]">
+                        {card.uniqueDriverId}
+                      </div>
+                    </div>
+
+                    {/* Details Grid */}
+                    <div className="mx-5 mt-4 bg-[#F4F7F8] border border-[#CCF0F2] rounded-2xl p-3 grid grid-cols-2 gap-2.5 text-left rc-reveal rc-delay-3">
+                      <div>
+                        <span className="block text-[9px] uppercase font-bold tracking-wider text-[#52606D]">
+                          Vehicle Type
+                        </span>
+                        <span className="text-xs font-bold text-[#1F2933]">{card.vehicleType}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] uppercase font-bold tracking-wider text-[#52606D]">
+                          Registration
+                        </span>
+                        <span className="text-xs font-bold text-[#1F2933]">{card.maskedVehicleReg}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] uppercase font-bold tracking-wider text-[#52606D]">
+                          Verification
+                        </span>
+                        <span className="text-xs font-bold text-[#0D5C63] inline-flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" />
+                          {card.verificationStatus}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[9px] uppercase font-bold tracking-wider text-[#52606D]">
+                          Registered
+                        </span>
+                        <span className="text-xs font-bold text-[#1F2933]">
+                          {new Date(card.registrationDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Footer with Status & Functional QR */}
+                    <div className="mt-auto px-5 py-3.5 border-t border-dashed border-[#CCF0F2] flex items-center justify-between rc-reveal rc-delay-4">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#0D5C63]">
+                        <span className="w-2 h-2 rounded-full bg-[#0D5C63] ring-4 ring-[#CCF0F2]" />
+                        <span>{card.membershipStatus}</span>
+                      </div>
+                      {card.qrDataUrl && (
+                        <img
+                          src={card.qrDataUrl}
+                          alt="Driver Verification QR"
+                          className="w-11 h-11 rounded-lg border border-[#CCF0F2] p-0.5 bg-white"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* BACK SIDE */}
+                  <div className="rc-id-card rc-back p-6 justify-between text-center">
                     <div>
-                      <h2 className="text-xl font-bold text-[#1F2933]">{card.driverName}</h2>
-                      <p className="text-xs font-semibold text-[#0D5C63] mt-0.5">
-                        Driver ID: {card.uniqueDriverId}
+                      <div className="flex items-center justify-center gap-2 font-bold text-sm text-[#0D5C63]">
+                        <span className="bg-[#0D5C63] text-white px-2 py-0.5 rounded-md text-[11px] font-extrabold">
+                          RC
+                        </span>
+                        <span>RIDE CIRCLE</span>
+                      </div>
+                      <div className="h-9 bg-[#1F2933] mt-3 -mx-6" />
+                    </div>
+
+                    <div className="space-y-3 my-auto">
+                      {card.qrDataUrl && (
+                        <img
+                          src={card.qrDataUrl}
+                          alt="Verification QR Back"
+                          className="w-28 h-28 mx-auto rounded-xl border border-[#CCF0F2] p-1 bg-white"
+                        />
+                      )}
+                      <div className="text-xs text-[#1F2933] space-y-1 bg-[#F4F7F8] border border-[#CCF0F2] rounded-xl p-3 text-left">
+                        <div>
+                          <span className="text-[#52606D]">Card No:</span>{' '}
+                          <strong>{card.cardNumber}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[#52606D]">Valid Until:</span>{' '}
+                          <strong>{new Date(card.expiresAt).toLocaleDateString()}</strong>
+                        </div>
+                        <div>
+                          <span className="text-[#52606D]">Verification:</span>{' '}
+                          <strong className="text-[#0D5C63]">{card.verificationStatus}</strong>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#52606D] leading-relaxed">
+                        Scan the QR code to verify driver identity and active Ride Circle membership status.
                       </p>
-                      <p className="text-xs text-[#52606D]">Card No: {card.cardNumber}</p>
+                    </div>
+
+                    <div className="text-[11px] text-[#52606D] border-t border-[#CCF0F2] pt-3">
+                      Driver Support: <strong className="text-[#0D5C63]">support@ridecircle.app</strong>
+                      <div className="text-[10px] mt-0.5">Click card to flip back</div>
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
-                    <div className="p-3 rounded-xl bg-white/80 border border-[#CCF0F2]">
-                      <span className="text-[#52606D] block">Vehicle Type</span>
-                      <span className="font-bold text-[#1F2933] text-sm">{card.vehicleType}</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/80 border border-[#CCF0F2]">
-                      <span className="text-[#52606D] block">Registration No.</span>
-                      <span className="font-bold text-[#1F2933] text-sm">{card.maskedVehicleReg}</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/80 border border-[#CCF0F2]">
-                      <span className="text-[#52606D] block">Verification Status</span>
-                      <span className="font-bold text-[#0D5C63] inline-flex items-center gap-1 mt-0.5">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        {card.verificationStatus}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/80 border border-[#CCF0F2]">
-                      <span className="text-[#52606D] block">Registration Date</span>
-                      <span className="font-bold text-[#1F2933] mt-0.5 block">
-                        {new Date(card.registrationDate).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* QR Code */}
-                <div className="flex flex-col items-center bg-white p-4 rounded-2xl border border-[#CCF0F2] shadow-sm">
-                  {card.qrDataUrl && (
-                    <img src={card.qrDataUrl} alt="Driver Verification QR" className="w-36 h-36" />
-                  )}
-                  <span className="text-[11px] font-semibold text-[#0D5C63] mt-2">
-                    Scan to Verify Driver
-                  </span>
                 </div>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <button
+                type="button"
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D5C63] text-white text-sm font-semibold hover:bg-[#094348] transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D5C63] text-white text-xs font-semibold hover:bg-[#094348] transition-colors shadow-sm"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Membership Card (PDF)</span>
+                <span>Download PDF</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowQrModal(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-sm font-semibold hover:bg-[#F4F7F8]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-xs font-semibold hover:bg-[#F4F7F8] shadow-sm"
               >
                 <QrCode className="w-4 h-4" />
                 <span>View QR Code</span>
               </button>
               <button
+                type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-sm font-semibold hover:bg-[#F4F7F8]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-xs font-semibold hover:bg-[#F4F7F8] shadow-sm"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                <span>{copied ? 'Verification Link Copied' : 'Share Membership Card'}</span>
+                <span>{copied ? 'Link Copied' : 'Share'}</span>
               </button>
             </div>
           </>
@@ -179,6 +264,7 @@ export const MembershipCardPage: React.FC = () => {
                 {card.driverName} · {card.uniqueDriverId}
               </p>
               <button
+                type="button"
                 onClick={() => setShowQrModal(false)}
                 className="w-full py-2.5 rounded-xl bg-[#0D5C63] text-white text-sm font-semibold"
               >
