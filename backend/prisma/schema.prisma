@@ -144,6 +144,7 @@ model PassengerProfile {
 
 model RideRequest {
   id                   String           @id @default(cuid())
+  trackingToken        String?          @unique
   passengerId          String
   passenger            PassengerProfile @relation(fields: [passengerId], references: [id], onDelete: Cascade)
   vehicleType          String           // CAR | AUTO

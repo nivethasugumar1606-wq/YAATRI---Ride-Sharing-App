@@ -46,6 +46,18 @@ function setupSockets(io) {
       if (driverId) socket.join(`driver:${driverId}`);
     });
 
+    socket.on('ride:join', (trackingToken) => {
+      if (trackingToken && typeof trackingToken === 'string') {
+        socket.join(`ride:${trackingToken}`);
+      }
+    });
+
+    socket.on('ride:leave', (trackingToken) => {
+      if (trackingToken && typeof trackingToken === 'string') {
+        socket.leave(`ride:${trackingToken}`);
+      }
+    });
+
     socket.on('driver:location_update', async (payload) => {
       try {
         const { driverId, lat, lng, heading, speed } = payload || {};
@@ -72,15 +84,18 @@ function setupSockets(io) {
 
           for (const b of activeRide.bookings) {
             if (!['COMPLETED', 'CANCELLED', 'REJECTED'].includes(b.status)) {
-              io.to(`passenger:${b.passengerId}`).emit('driver:location', {
+              const locPayload = {
                 bookingId: b.id,
+                bookingCode: b.bookingCode,
                 driverId,
                 lat,
                 lng,
                 heading,
                 speed,
                 updatedAt: new Date().toISOString(),
-              });
+              };
+              io.to(`passenger:${b.passengerId}`).emit('driver:location', locPayload);
+              io.to(`ride:${b.bookingCode}`).emit('ride:location', locPayload);
             }
           }
         }

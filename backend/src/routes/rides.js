@@ -212,7 +212,7 @@ router.post('/:requestId/accept', authenticate, authorizeRoles('DRIVER'), async 
       });
     }
 
-    const bookingCode = `RC-${Math.floor(100000 + Math.random() * 900000)}`;
+    const bookingCode = requestRecord.trackingToken || `RC-${Math.floor(100000 + Math.random() * 900000)}`;
 
     // Atomic transaction to prevent duplicate booking or overbooking
     const txResult = await prisma.$transaction(async (tx) => {
@@ -381,20 +381,33 @@ router.post('/:requestId/accept', authenticate, authorizeRoles('DRIVER'), async 
     // Real-time Socket.IO notifications
     const io = req.app.get('io');
     if (io) {
+      const driverPayload = {
+        id: driver.id,
+        name: driver.user.fullName,
+        fullName: driver.user.fullName,
+        phone: driver.user.phone,
+        rating: driver.averageRating,
+        vehicleType: driver.vehicle.vehicleType,
+        vehicleModel: driver.vehicle.model,
+        vehicleNumber: driver.vehicle.registrationNumber,
+        currentLat: driver.currentLat,
+        currentLng: driver.currentLng,
+      };
       io.to(`passenger:${requestRecord.passengerId}`).emit('booking:accepted', {
         bookingId: txResult.booking.id,
         bookingCode,
-        driver: {
-          id: driver.id,
-          fullName: driver.user.fullName,
-          phone: driver.user.phone,
-          rating: driver.averageRating,
-          currentLat: driver.currentLat,
-          currentLng: driver.currentLng,
-        },
+        driver: driverPayload,
         vehicle: driver.vehicle,
         estimatedFare: fareData.finalFare,
         otpNotice: 'OTP sent to your registered email',
+      });
+      io.to(`ride:${bookingCode}`).emit('ride:update', {
+        bookingId: txResult.booking.id,
+        bookingCode,
+        status: 'accepted',
+        confirmedFare: fareData.finalFare,
+        driver: driverPayload,
+        availableSeats: txResult.sharedRide.availableSeats,
       });
       io.emit('ride:request_taken', { requestId });
     }
@@ -672,12 +685,425 @@ router.patch('/booking/:bookingId/status', authenticate, authorizeRoles('DRIVER'
         bookingId,
         status,
       });
+      io.to(`ride:${booking.bookingCode}`).emit('ride:update', {
+        bookingId,
+        bookingCode: booking.bookingCode,
+        status: status.toLowerCase(),
+      });
     }
 
     res.json({ booking: updatedBooking });
   } catch (err) {
     console.error('[Rides] status update error:', err);
     res.status(500).json({ error: 'Failed to update ride status' });
+  }
+});
+
+// ============================================================================
+// PASSENGER WEBSITE UNIFIED ENDPOINTS (Shared Backend & Database)
+// ============================================================================
+
+function mapVehicleModeToType(mode) {
+  const m = String(mode || 'car').toLowerCase();
+  return m === 'auto' ? 'AUTO' : 'CAR';
+}
+
+// POST /api/rides/quote
+router.post('/quote', async (req, res) => {
+  try {
+    const { pickupCoords, destCoords, partySize = 1 } = req.body;
+    const pLat = Number(pickupCoords?.lat || 11.0183);
+    const pLng = Number(pickupCoords?.lng || 76.9685);
+    const dLat = Number(destCoords?.lat || 11.03);
+    const dLng = Number(destCoords?.lng || 77.0434);
+
+    const route = await calculateRoute([
+      { lat: pLat, lng: pLng },
+      { lat: dLat, lng: dLng },
+    ]);
+
+    const autoFare = await calculateSoloFare({ vehicleType: 'AUTO', distanceKm: route.distanceKm, seatsBooked: partySize });
+    const carFare = await calculateSoloFare({ vehicleType: 'CAR', distanceKm: route.distanceKm, seatsBooked: partySize });
+
+    res.json({
+      distanceKm: route.distanceKm,
+      durationMin: route.durationMin,
+      vehicleComparison: [
+        { id: 'auto', vehicleType: 'AUTO', estimatedFare: autoFare.finalFare, ratePerKm: autoFare.ratePerKm },
+        { id: 'car', vehicleType: 'CAR', estimatedFare: carFare.finalFare, ratePerKm: carFare.ratePerKm },
+        { id: 'cab', vehicleType: 'CAR', estimatedFare: carFare.finalFare, ratePerKm: carFare.ratePerKm },
+        { id: 'ev', vehicleType: 'CAR', estimatedFare: carFare.finalFare, ratePerKm: carFare.ratePerKm },
+        { id: 'suv', vehicleType: 'CAR', estimatedFare: carFare.finalFare, ratePerKm: carFare.ratePerKm },
+      ],
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to calculate quote' });
+  }
+});
+
+// POST /api/rides/matches - Find compatible active shared rides for Passenger 2+
+router.post('/matches', async (req, res) => {
+  try {
+    const { pickupArea, destArea, pickupCoords, destCoords, partySize = 1, vehicleMode = 'car' } = req.body;
+    const vehicleType = mapVehicleModeToType(vehicleMode);
+
+    const activeRides = await prisma.sharedRide.findMany({
+      where: {
+        status: 'ACTIVE',
+        availableSeats: { gte: Number(partySize) || 1 },
+        vehicle: { vehicleType },
+      },
+      include: {
+        driver: { include: { user: { select: { fullName: true, phone: true } }, vehicle: true } },
+        bookings: { where: { status: { notIn: ['COMPLETED', 'CANCELLED', 'REJECTED'] } } },
+      },
+    });
+
+    const candidate = {
+      vehicleType,
+      pickupAddress: pickupArea || 'Pickup',
+      pickupLat: Number(pickupCoords?.lat || 11.0183),
+      pickupLng: Number(pickupCoords?.lng || 76.9685),
+      destinationAddress: destArea || 'Destination',
+      destinationLat: Number(destCoords?.lat || 11.03),
+      destinationLng: Number(destCoords?.lng || 77.0434),
+      seatsRequired: Number(partySize) || 1,
+      passenger: { user: { fullName: 'Co-Rider' } },
+    };
+
+    const matches = [];
+    for (const sr of activeRides) {
+      const driverLoc = {
+        lat: sr.driver.currentLat || candidate.pickupLat,
+        lng: sr.driver.currentLng || candidate.pickupLng,
+      };
+      const evalRes = await evaluateSharedCompatibility(sr, driverLoc, candidate);
+      if (evalRes.compatible) {
+        matches.push({
+          sharedRideId: sr.id,
+          driverId: sr.driverId,
+          driverName: sr.driver.user.fullName,
+          vehicleType: sr.driver.vehicle.vehicleType,
+          vehicleModel: sr.driver.vehicle.model,
+          availableSeats: sr.availableSeats,
+          additionalDistanceKm: evalRes.additionalDistanceKm,
+          estimatedFare: evalRes.estimatedFare,
+          directionScore: evalRes.directionScore,
+          suggestionText: evalRes.suggestionText,
+        });
+      }
+    }
+
+    res.json({ matches });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to find shared ride matches' });
+  }
+});
+
+// POST /api/rides/book - Passenger creates a solo or shared ride request
+router.post('/book', authenticate, async (req, res) => {
+  try {
+    const {
+      vehicleMode = 'car',
+      partySize = 1,
+      pickupArea,
+      pickupCoords,
+      destArea,
+      destCoords,
+      sharedRideId,
+    } = req.body;
+
+    let passengerProfile = await prisma.passengerProfile.findUnique({
+      where: { userId: req.user.id },
+      include: { user: true },
+    });
+    if (!passengerProfile) {
+      passengerProfile = await prisma.passengerProfile.create({
+        data: { userId: req.user.id },
+        include: { user: true },
+      });
+    }
+
+    const vehicleType = mapVehicleModeToType(vehicleMode);
+    const pLat = Number(pickupCoords?.lat || 11.0183);
+    const pLng = Number(pickupCoords?.lng || 76.9685);
+    const dLat = Number(destCoords?.lat || 11.03);
+    const dLng = Number(destCoords?.lng || 77.0434);
+    const seatsRequired = Math.max(1, Number(partySize) || 1);
+
+    const route = await calculateRoute([
+      { lat: pLat, lng: pLng },
+      { lat: dLat, lng: dLng },
+    ]);
+
+    let estimatedFare = (await calculateSoloFare({ vehicleType, distanceKm: route.distanceKm, seatsBooked: seatsRequired })).finalFare;
+    let targetDriverId = null;
+
+    if (sharedRideId) {
+      const sr = await prisma.sharedRide.findUnique({
+        where: { id: sharedRideId },
+        include: {
+          driver: true,
+          bookings: { where: { status: { notIn: ['COMPLETED', 'CANCELLED', 'REJECTED'] } } },
+        },
+      });
+      if (sr && sr.status === 'ACTIVE' && sr.availableSeats >= seatsRequired) {
+        const evalRes = await evaluateSharedCompatibility(
+          sr,
+          { lat: sr.driver.currentLat || pLat, lng: sr.driver.currentLng || pLng },
+          {
+            vehicleType,
+            pickupAddress: pickupArea || 'Pickup',
+            pickupLat: pLat,
+            pickupLng: pLng,
+            destinationAddress: destArea || 'Destination',
+            destinationLat: dLat,
+            destinationLng: dLng,
+            seatsRequired,
+            passenger: { user: { fullName: passengerProfile.user.fullName } },
+          }
+        );
+        estimatedFare = evalRes.estimatedFare;
+        targetDriverId = sr.driverId;
+      }
+    }
+
+    const trackingToken = `RC-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    const rideRequest = await prisma.rideRequest.create({
+      data: {
+        trackingToken,
+        passengerId: passengerProfile.id,
+        vehicleType,
+        pickupAddress: pickupArea || 'Pickup Location',
+        pickupLat: pLat,
+        pickupLng: pLng,
+        destinationAddress: destArea || 'Destination',
+        destinationLat: dLat,
+        destinationLng: dLng,
+        seatsRequired,
+        estimatedDistanceKm: route.distanceKm,
+        estimatedDurationMin: route.durationMin,
+        estimatedFare,
+        status: 'REQUESTED',
+      },
+      include: {
+        passenger: { include: { user: { select: { fullName: true, phone: true, email: true } } } },
+      },
+    });
+
+    const io = req.app.get('io');
+    if (io) {
+      const payload = {
+        ...rideRequest,
+        passengerName: rideRequest.passenger.user.fullName,
+      };
+      if (targetDriverId) {
+        io.to(`driver:${targetDriverId}`).emit('ride:new_request', payload);
+      } else {
+        io.to('online_drivers').emit('ride:new_request', payload);
+      }
+    }
+
+    res.status(201).json({
+      ride: {
+        id: rideRequest.id,
+        tracking_token: trackingToken,
+        status: 'requested',
+        estimated_fare: estimatedFare,
+        distance_km: route.distanceKm,
+      },
+      booking: {
+        id: rideRequest.id,
+        booking_code: trackingToken,
+        estimated_fare: estimatedFare,
+        distance_km: route.distanceKm,
+      },
+      trackingUrl: `/track/${trackingToken}`,
+    });
+  } catch (err) {
+    console.error('[Rides] /book error:', err);
+    res.status(500).json({ error: err.message || 'Booking failed' });
+  }
+});
+
+// GET /api/rides/track/:token
+router.get('/track/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+    const booking = await prisma.booking.findUnique({
+      where: { bookingCode: token },
+      include: {
+        driver: {
+          include: {
+            user: { select: { fullName: true, phone: true } },
+            vehicle: true,
+          },
+        },
+        sharedRide: true,
+      },
+    });
+
+    if (booking) {
+      return res.json({
+        id: booking.id,
+        bookingCode: booking.bookingCode,
+        trackingToken: booking.bookingCode,
+        status: booking.status.toLowerCase(),
+        pickup: { area: booking.pickupAddress, lat: booking.pickupLat, lng: booking.pickupLng },
+        dest: { area: booking.destinationAddress, lat: booking.destinationLat, lng: booking.destinationLng },
+        distanceKm: booking.baseDistanceKm,
+        durationMin: Math.max(5, Math.round(booking.baseDistanceKm * 2.2)),
+        partySize: booking.seatsBooked,
+        estimatedFare: booking.estimatedFare,
+        confirmedFare: booking.finalFare,
+        etaMinutes: booking.sharedRide?.estimatedDurationMin || 8,
+        availableSeats: booking.sharedRide?.availableSeats ?? booking.driver?.vehicle?.availableSeats ?? 0,
+        currentLocation: booking.driver?.currentLat
+          ? { lat: booking.driver.currentLat, lng: booking.driver.currentLng }
+          : null,
+        driver: booking.driver
+          ? {
+              name: booking.driver.user.fullName,
+              phone: booking.driver.user.phone,
+              rating: booking.driver.averageRating,
+              vehicleType: booking.driver.vehicle?.vehicleType,
+              vehicleModel: booking.driver.vehicle?.model,
+              vehicleNumber: booking.driver.vehicle?.registrationNumber,
+            }
+          : null,
+      });
+    }
+
+    const request = await prisma.rideRequest.findUnique({ where: { trackingToken: token } });
+    if (!request) return res.status(404).json({ error: 'Ride not found' });
+
+    res.json({
+      id: request.id,
+      bookingCode: request.trackingToken,
+      trackingToken: request.trackingToken,
+      status: request.status.toLowerCase(),
+      pickup: { area: request.pickupAddress, lat: request.pickupLat, lng: request.pickupLng },
+      dest: { area: request.destinationAddress, lat: request.destinationLat, lng: request.destinationLng },
+      distanceKm: request.estimatedDistanceKm,
+      durationMin: request.estimatedDurationMin,
+      partySize: request.seatsRequired,
+      estimatedFare: request.estimatedFare,
+      confirmedFare: null,
+      etaMinutes: request.estimatedDurationMin,
+      currentLocation: null,
+      driver: null,
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load tracking info' });
+  }
+});
+
+// POST /api/rides/:token/cancel
+router.post('/:token/cancel', authenticate, async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { reason } = req.body;
+
+    const booking = await prisma.booking.findUnique({
+      where: { bookingCode: token },
+      include: { passenger: { include: { user: true } } },
+    });
+
+    if (booking) {
+      await prisma.$transaction(async (tx) => {
+        await tx.booking.update({
+          where: { id: booking.id },
+          data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason || 'Cancelled by passenger' },
+        });
+        await tx.ridePassenger.updateMany({ where: { bookingId: booking.id }, data: { status: 'CANCELLED' } });
+
+        if (booking.sharedRideId && booking.driverId) {
+          const sr = await tx.sharedRide.findUnique({
+            where: { id: booking.sharedRideId },
+            include: { bookings: true },
+          });
+          if (sr) {
+            const activeRemaining = sr.bookings.filter(
+              (b) => b.id !== booking.id && !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(b.status)
+            );
+            const newOccupied = activeRemaining.reduce((s, b) => s + b.seatsBooked, 0);
+            const newAvailable = sr.totalCapacity - newOccupied;
+            await tx.sharedRide.update({
+              where: { id: sr.id },
+              data: {
+                occupiedSeats: newOccupied,
+                availableSeats: newAvailable,
+                status: activeRemaining.length === 0 ? 'CANCELLED' : 'ACTIVE',
+              },
+            });
+            await tx.vehicle.update({
+              where: { driverId: booking.driverId },
+              data: { availableSeats: newAvailable },
+            });
+          }
+        }
+      });
+
+      const io = req.app.get('io');
+      if (io && booking.driverId) {
+        io.to(`driver:${booking.driverId}`).emit('booking:passenger_cancelled', { bookingId: booking.id });
+        io.to(`ride:${token}`).emit('ride:update', { status: 'cancelled' });
+      }
+      return res.json({ ok: true });
+    }
+
+    await prisma.rideRequest.updateMany({
+      where: { trackingToken: token, status: 'REQUESTED' },
+      data: { status: 'CANCELLED' },
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to cancel ride' });
+  }
+});
+
+// GET /api/rides/my-trips
+router.get('/my-trips', authenticate, async (req, res) => {
+  try {
+    const profile = await prisma.passengerProfile.findUnique({ where: { userId: req.user.id } });
+    if (!profile) return res.json({ trips: [] });
+    const bookings = await prisma.booking.findMany({
+      where: { passengerId: profile.id },
+      orderBy: { createdAt: 'desc' },
+      include: { driver: { include: { user: { select: { fullName: true } }, vehicle: true } } },
+    });
+    res.json({ trips: bookings });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load trips' });
+  }
+});
+
+// POST /api/rides/payments/razorpay-order
+router.post('/payments/razorpay-order', (req, res) => {
+  res.json({
+    mode: 'demo',
+    orderId: `order_demo_${Date.now()}`,
+    amount: Number(req.body.amount || 0),
+    notice: 'Demo payment order created',
+  });
+});
+
+// POST /api/rides/verify-otp
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const { bookingCode, otp } = req.body;
+    const booking = await prisma.booking.findUnique({ where: { bookingCode } });
+    if (!booking) return res.status(404).json({ error: 'Booking not found' });
+    const result = await verifyBookingOtp(booking.id, otp);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { status: 'OTP_VERIFIED', verifiedAt: new Date() },
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'OTP verification failed' });
   }
 });
 

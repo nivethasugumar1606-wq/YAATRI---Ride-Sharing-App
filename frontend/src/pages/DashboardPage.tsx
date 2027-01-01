@@ -5,6 +5,9 @@ import {
   ArrowRight,
   MapPin,
   Car,
+  Users,
+  KeyRound,
+  CheckCircle2,
 } from 'lucide-react';
 import { DriverLayout } from '../components/DriverLayout';
 import { StatCard } from '../components/StatCard';
@@ -20,6 +23,9 @@ export const DashboardPage: React.FC = () => {
   const [actionMsg, setActionMsg] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [otpModalBooking, setOtpModalBooking] = useState<any>(null);
+  const [otpInput, setOtpInput] = useState('');
+  const [otpError, setOtpError] = useState('');
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -57,6 +63,32 @@ export const DashboardPage: React.FC = () => {
       dismissRequestLocal(requestId);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleBookingStatus = async (bookingId: string, status: string) => {
+    setError('');
+    setActionMsg('');
+    try {
+      await api.patch(`/rides/booking/${bookingId}/status`, { status });
+      setActionMsg(`Updated passenger status to ${status}`);
+      await Promise.all([loadDashboard(), refreshUser()]);
+    } catch (err) {
+      setError(getApiError(err, 'Failed to update status'));
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpError('');
+    try {
+      await api.post(`/rides/booking/${otpModalBooking.id}/verify-otp`, { otp: otpInput });
+      setActionMsg(`Passenger ${otpModalBooking.passenger?.user?.fullName} verified via OTP!`);
+      setOtpModalBooking(null);
+      setOtpInput('');
+      await loadDashboard();
+    } catch (err) {
+      setOtpError(getApiError(err, 'OTP verification failed'));
     }
   };
 
@@ -157,10 +189,16 @@ export const DashboardPage: React.FC = () => {
 
                     <div className="text-xs space-y-1 text-[#1F2933]">
                       <div>
-                        <span className="text-[#52606D]">Pickup:</span> {req.pickupAddress}
+                        <span className="text-[#52606D]">Pickup:</span> {req.pickupAddress}{' '}
+                        <span className="text-[10px] text-[#52606D]">
+                          ({req.pickupLat.toFixed(4)}, {req.pickupLng.toFixed(4)})
+                        </span>
                       </div>
                       <div>
-                        <span className="text-[#52606D]">Drop:</span> {req.destinationAddress}
+                        <span className="text-[#52606D]">Drop:</span> {req.destinationAddress}{' '}
+                        <span className="text-[10px] text-[#52606D]">
+                          ({req.destinationLat.toFixed(4)}, {req.destinationLng.toFixed(4)})
+                        </span>
                       </div>
                     </div>
 
@@ -215,6 +253,109 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Active Shared Ride Section */}
+        {data?.activeSharedRide && (
+          <div className="bg-white rounded-2xl border border-[#CCF0F2] p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#0D5C63]" />
+                <h2 className="text-base font-bold text-[#1F2933]">Active Shared Ride</h2>
+              </div>
+              <div className="flex items-center gap-3 text-xs font-semibold">
+                <span className="px-3 py-1 rounded-full bg-[#E6F7F8] text-[#0D5C63]">
+                  Available Seats: {data.activeSharedRide.availableSeats} / {data.activeSharedRide.totalCapacity}
+                </span>
+                <span className="text-[#52606D]">
+                  Remaining: {data.activeSharedRide.remainingDistanceKm} km
+                </span>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              {(data.activeSharedRide.bookings || []).map((b: any, idx: number) => (
+                <div
+                  key={b.id}
+                  className="p-4 rounded-2xl border border-[#CCF0F2] bg-[#F4F7F8] space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase text-[#0D5C63]">
+                        Passenger {idx + 1} · {b.bookingCode}
+                      </span>
+                      <div className="font-bold text-sm text-[#1F2933]">
+                        {b.passenger?.user?.fullName || 'Passenger'}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold text-base text-[#0D5C63]">₹{b.finalFare}</div>
+                      <div className="text-[11px] text-[#52606D]">{b.baseDistanceKm} km</div>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-[#52606D] space-y-0.5">
+                    <div>
+                      <strong>Pickup:</strong> {b.pickupAddress}
+                    </div>
+                    <div>
+                      <strong>Destination:</strong> {b.destinationAddress}
+                    </div>
+                    <div>
+                      <strong>Status:</strong>{' '}
+                      <span className="text-[#0D5C63] font-semibold">{b.status}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {b.status === 'ACCEPTED' && (
+                      <button
+                        onClick={() => handleBookingStatus(b.id, 'DRIVER_ARRIVING')}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-xs font-semibold"
+                      >
+                        Driver Arriving
+                      </button>
+                    )}
+                    {['ACCEPTED', 'DRIVER_ARRIVING'].includes(b.status) && (
+                      <button
+                        onClick={() => handleBookingStatus(b.id, 'PASSENGER_PICKED_UP')}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-[#CCF0F2] text-[#0D5C63] text-xs font-semibold"
+                      >
+                        Picked Up
+                      </button>
+                    )}
+                    {b.status === 'PASSENGER_PICKED_UP' && (
+                      <button
+                        onClick={() => {
+                          setOtpModalBooking(b);
+                          setOtpError('');
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0D5C63] text-white text-xs font-semibold"
+                      >
+                        <KeyRound className="w-3 h-3" /> Verify OTP
+                      </button>
+                    )}
+                    {b.status === 'OTP_VERIFIED' && (
+                      <button
+                        onClick={() => handleBookingStatus(b.id, 'IN_PROGRESS')}
+                        className="px-3 py-1.5 rounded-xl bg-[#0D5C63] text-white text-xs font-semibold"
+                      >
+                        Start Ride
+                      </button>
+                    )}
+                    {b.status === 'IN_PROGRESS' && (
+                      <button
+                        onClick={() => handleBookingStatus(b.id, 'COMPLETED')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0D5C63] text-white text-xs font-semibold"
+                      >
+                        <CheckCircle2 className="w-3 h-3" /> Complete Ride
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Recent Ride Activity */}
         <div className="bg-white rounded-2xl border border-[#CCF0F2] p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
@@ -260,6 +401,44 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* OTP Modal */}
+        {otpModalBooking && (
+          <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+            <form
+              onSubmit={handleVerifyOtp}
+              className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 border border-[#CCF0F2]"
+            >
+              <h3 className="text-lg font-bold text-[#1F2933]">Verify Passenger OTP</h3>
+              <p className="text-xs text-[#52606D]">
+                Enter 6-digit OTP for <strong>{otpModalBooking.passenger?.user?.fullName}</strong> (
+                {otpModalBooking.bookingCode}).
+              </p>
+              {otpError && <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs">{otpError}</div>}
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={otpInput}
+                onChange={(e) => setOtpInput(e.target.value)}
+                placeholder="6-digit OTP"
+                className="w-full px-4 py-3 rounded-xl border border-[#CCF0F2] bg-[#F4F7F8] text-center text-lg font-bold tracking-widest"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOtpModalBooking(null)}
+                  className="py-2.5 rounded-xl border border-[#CCF0F2] text-xs font-semibold text-[#52606D]"
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="py-2.5 rounded-xl bg-[#0D5C63] text-white text-xs font-semibold">
+                  Verify
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </DriverLayout>
   );

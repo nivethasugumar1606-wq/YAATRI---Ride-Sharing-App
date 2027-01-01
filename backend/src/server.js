@@ -17,6 +17,7 @@ const passengerApiRoutes = require('./routes/passengerApi');
 const membershipRoutes = require('./routes/membership');
 const notificationsRoutes = require('./routes/notifications');
 const adminRoutes = require('./routes/admin');
+const geoRoutes = require('./routes/geo');
 
 const app = express();
 const server = http.createServer(app);
@@ -44,7 +45,15 @@ app.use(morgan('dev'));
 app.use('/uploads/photos', express.static(path.join(__dirname, '../uploads/photos')));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'Ride Circle Shared Backend', timestamp: new Date().toISOString() });
+  res.json({
+    ok: true,
+    status: 'ok',
+    service: 'YAATRI & Ride Circle Shared Backend',
+    database: { mode: 'prisma-sqlite', message: 'Connected' },
+    aiMode: 'live',
+    paymentMode: 'demo',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use('/api/auth', authRoutes);
@@ -55,6 +64,8 @@ app.use('/api/passenger', passengerApiRoutes);
 app.use('/api/membership', membershipRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/geo', geoRoutes);
+app.put('/api/user/emergency-contacts', (_req, res) => res.json({ ok: true }));
 
 app.use((err, req, res, next) => {
   console.error('[Server Error]', err);

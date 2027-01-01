@@ -170,9 +170,12 @@ router.post('/login', async (req, res) => {
     const token = signToken(user);
     res.json({
       token,
+      emergencyContacts: [],
+      safetyPrompt: null,
       user: {
         id: user.id,
         fullName: user.fullName,
+        name: user.fullName,
         email: user.email,
         phone: user.phone,
         role: user.role,
@@ -238,7 +241,62 @@ router.get('/me', authenticate, async (req, res) => {
       passengerProfile: true,
     },
   });
-  res.json({ user });
+  res.json({
+    user: user ? { ...user, name: user.fullName } : null,
+    emergencyContacts: [],
+    missingEmergencyContact: false,
+  });
+});
+
+// POST /api/auth/signup (Passenger Signup for YAATRI Passenger Website)
+router.post('/signup', async (req, res) => {
+  try {
+    const { fullName, name, email, phone, password } = req.body;
+    const finalName = (fullName || name || '').trim();
+    if (!finalName || !email || !phone || !password) {
+      return res.status(400).json({ error: 'Name, email, phone, and password are required' });
+    }
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email: email.toLowerCase().trim() }, { phone: phone.trim() }] },
+    });
+    if (existing) {
+      return res.status(409).json({ error: 'An account with this email or mobile number already exists' });
+    }
+    const passwordHash = await bcrypt.hash(password, 10);
+    const created = await prisma.user.create({
+      data: {
+        email: email.toLowerCase().trim(),
+        phone: phone.trim(),
+        passwordHash,
+        fullName: finalName,
+        role: 'PASSENGER',
+        passengerProfile: { create: {} },
+      },
+      include: { passengerProfile: true },
+    });
+    const token = signToken(created);
+    res.status(201).json({
+      token,
+      emergencyContacts: [],
+      missingEmergencyContact: false,
+      user: {
+        id: created.id,
+        fullName: created.fullName,
+        name: created.fullName,
+        email: created.email,
+        phone: created.phone,
+        role: created.role,
+        passengerProfile: created.passengerProfile,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Signup failed' });
+  }
+});
+
+// POST /api/auth/logout
+router.post('/logout', (_req, res) => {
+  res.json({ ok: true });
 });
 
 // POST /api/auth/change-password
