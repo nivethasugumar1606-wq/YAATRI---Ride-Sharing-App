@@ -1,0 +1,378 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  phone        String   @unique
+  passwordHash String
+  fullName     String
+  role         String   @default("DRIVER") // DRIVER | PASSENGER | ADMIN
+  profilePhoto String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  driverProfile    Driver?
+  passengerProfile PassengerProfile?
+  notifications    Notification[]
+}
+
+model Driver {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  uniqueDriverId     String    @unique
+  dob                String
+  gender             String
+  address            String
+  isOnline           Boolean   @default(false)
+  currentLat         Float?
+  currentLng         Float?
+  lastLocationAt     DateTime?
+  totalRides         Int       @default(0)
+  completedRides     Int       @default(0)
+  cancelledRides     Int       @default(0)
+  totalEarnings      Float     @default(0)
+  totalDistanceKm    Float     @default(0)
+  averageRating      Float     @default(5.0)
+  accountStatus      String    @default("PENDING_VERIFICATION") // PENDING_VERIFICATION | ACTIVE | SUSPENDED | REJECTED
+  verificationStatus String    @default("PENDING") // PENDING | UNDER_REVIEW | VERIFIED | REJECTED
+  notifPreferences   String    @default("{\"sound\":true,\"email\":true,\"push\":true}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  vehicle         Vehicle?
+  documents       DriverDocument[]
+  verification    DriverVerification?
+  membershipCard  MembershipCard?
+  sharedRides     SharedRide[]
+  bookings        Booking[]
+  locationLogs    LocationLog[]
+  rideHistories   RideHistory[]
+  earnings        DriverEarning[]
+  ratings         Rating[]
+}
+
+model Vehicle {
+  id                 String   @id @default(cuid())
+  driverId           String   @unique
+  driver             Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicleType        String   // CAR | AUTO
+  registrationNumber String   @unique
+  model              String
+  color              String
+  totalSeats         Int
+  availableSeats     Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  sharedRides SharedRide[]
+}
+
+model DriverDocument {
+  id                  String    @id @default(cuid())
+  driverId            String
+  driver              Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  docType             String    // AADHAAR | DRIVING_LICENCE | RC | INSURANCE | POLLUTION_CERT
+  encryptedFilePath   String
+  originalFileName    String
+  mimeType            String
+  fileSize            Int
+  extractedDataJson   String?
+  maskedDocNumber     String?
+  expiryDate          DateTime?
+  verificationStatus  String    @default("PENDING") // PENDING | UNDER_REVIEW | VERIFIED | REJECTED
+  providerCheckStatus String    @default("NOT_RUN") // NOT_RUN | PROVIDER_UNAVAILABLE_MANUAL_REQUIRED | VERIFIED | FAILED
+  rejectionReason     String?
+  uploadedAt          DateTime  @default(now())
+  reviewedAt          DateTime?
+}
+
+model DriverVerification {
+  id                    String    @id @default(cuid())
+  driverId              String    @unique
+  driver                Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  overallStatus         String    @default("PENDING") // PENDING | UNDER_REVIEW | VERIFIED | REJECTED
+  ocrSummary            String?
+  aadhaarProviderStatus String    @default("MANUAL_REVIEW_REQUIRED")
+  reviewedByAdminId     String?
+  adminNotes            String?
+  submittedAt           DateTime  @default(now())
+  verifiedAt            DateTime?
+  expiresAt             DateTime?
+}
+
+model MembershipCard {
+  id                 String    @id @default(cuid())
+  driverId           String    @unique
+  driver             Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  cardNumber         String    @unique
+  uniqueDriverId     String
+  driverName         String
+  vehicleType        String
+  maskedVehicleReg   String
+  verificationStatus String
+  membershipStatus   String    @default("ACTIVE") // ACTIVE | EXPIRED | SUSPENDED | PENDING
+  registrationDate   DateTime  @default(now())
+  expiresAt          DateTime
+  qrPayload          String
+  qrDataUrl          String
+  updatedAt          DateTime  @updatedAt
+}
+
+model PassengerProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredPayment String   @default("CASH_OR_UPI")
+  emergencyContact String?
+  totalTrips       Int      @default(0)
+  rating           Float    @default(5.0)
+  createdAt        DateTime @default(now())
+
+  rideRequests  RideRequest[]
+  bookings      Booking[]
+  ridePassengers RidePassenger[]
+  ratings       Rating[]
+}
+
+model RideRequest {
+  id                   String           @id @default(cuid())
+  passengerId          String
+  passenger            PassengerProfile @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+  vehicleType          String           // CAR | AUTO
+  pickupAddress        String
+  pickupLat            Float
+  pickupLng            Float
+  destinationAddress   String
+  destinationLat       Float
+  destinationLng       Float
+  seatsRequired        Int              @default(1)
+  requestedPickupTime  DateTime         @default(now())
+  estimatedDistanceKm  Float
+  estimatedDurationMin Float
+  estimatedFare        Float
+  status               String           @default("REQUESTED") // REQUESTED | ACCEPTED | EXPIRED | CANCELLED
+  assignedDriverId     String?
+  createdAt            DateTime         @default(now())
+
+  booking Booking?
+}
+
+model SharedRide {
+  id                   String    @id @default(cuid())
+  driverId             String
+  driver               Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  vehicleId            String
+  vehicle              Vehicle   @relation(fields: [vehicleId], references: [id])
+  status               String    @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
+  totalCapacity        Int
+  occupiedSeats        Int       @default(0)
+  availableSeats       Int
+  totalDistanceKm      Float     @default(0)
+  remainingDistanceKm  Float     @default(0)
+  estimatedDurationMin Float     @default(0)
+  startedAt            DateTime  @default(now())
+  completedAt          DateTime?
+
+  bookings       Booking[]
+  ridePassengers RidePassenger[]
+  locationLogs   LocationLog[]
+  routeDetails   RouteDetail[]
+}
+
+model Booking {
+  id                   String           @id @default(cuid())
+  bookingCode          String           @unique
+  rideRequestId        String           @unique
+  rideRequest          RideRequest      @relation(fields: [rideRequestId], references: [id], onDelete: Cascade)
+  sharedRideId         String?
+  sharedRide           SharedRide?      @relation(fields: [sharedRideId], references: [id])
+  passengerId          String
+  passenger            PassengerProfile @relation(fields: [passengerId], references: [id])
+  driverId             String?
+  driver               Driver?          @relation(fields: [driverId], references: [id])
+  vehicleType          String
+  seatsBooked          Int              @default(1)
+  pickupAddress        String
+  pickupLat            Float
+  pickupLng            Float
+  destinationAddress   String
+  destinationLat       Float
+  destinationLng       Float
+  pickupOrder          Int              @default(1)
+  dropoffOrder         Int              @default(1)
+  baseDistanceKm       Float
+  additionalDistanceKm Float            @default(0)
+  detourKm             Float            @default(0)
+  estimatedFare        Float
+  finalFare            Float
+  status               String           @default("REQUESTED") // REQUESTED | ACCEPTED | DRIVER_ARRIVING | PASSENGER_PICKED_UP | OTP_VERIFIED | IN_PROGRESS | COMPLETED | CANCELLED | REJECTED
+  emailSentAt          DateTime?
+  acceptedAt           DateTime?
+  pickedUpAt           DateTime?
+  verifiedAt           DateTime?
+  completedAt          DateTime?
+  cancelledAt          DateTime?
+  cancelReason         String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  ridePassenger   RidePassenger?
+  otpVerification OtpVerification?
+  fareCalculation FareCalculation?
+  routeDetail     RouteDetail?
+  rideHistory     RideHistory?
+  driverEarning   DriverEarning?
+  rating          Rating?
+}
+
+model RidePassenger {
+  id            String           @id @default(cuid())
+  sharedRideId  String
+  sharedRide    SharedRide       @relation(fields: [sharedRideId], references: [id], onDelete: Cascade)
+  bookingId     String           @unique
+  booking       Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  passengerId   String
+  passenger     PassengerProfile @relation(fields: [passengerId], references: [id])
+  seatsOccupied Int
+  pickupOrder   Int
+  dropoffOrder  Int
+  status        String           @default("ACCEPTED")
+  joinedAt      DateTime         @default(now())
+  droppedAt     DateTime?
+}
+
+model LocationLog {
+  id           String      @id @default(cuid())
+  driverId     String
+  driver       Driver      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  sharedRideId String?
+  sharedRide   SharedRide? @relation(fields: [sharedRideId], references: [id])
+  lat          Float
+  lng          Float
+  heading      Float?
+  speed        Float?
+  recordedAt   DateTime    @default(now())
+}
+
+model RouteDetail {
+  id           String      @id @default(cuid())
+  sharedRideId String?
+  sharedRide   SharedRide? @relation(fields: [sharedRideId], references: [id])
+  bookingId    String?     @unique
+  booking      Booking?    @relation(fields: [bookingId], references: [id])
+  originLat    Float
+  originLng    Float
+  destLat      Float
+  destLng      Float
+  waypointsJson String?
+  polylineJson String?
+  distanceKm   Float
+  durationMin  Float
+  detourKm     Float       @default(0)
+  createdAt    DateTime    @default(now())
+}
+
+model FareCalculation {
+  id                   String   @id @default(cuid())
+  bookingId            String   @unique
+  booking              Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vehicleType          String
+  ratePerKm            Float
+  baseDistanceKm       Float
+  additionalDistanceKm Float    @default(0)
+  detourKm             Float    @default(0)
+  seatsBooked          Int      @default(1)
+  baseFare             Float
+  sharedDiscount       Float    @default(0)
+  finalFare            Float
+  breakdownJson        String
+  calculatedAt         DateTime @default(now())
+}
+
+model OtpVerification {
+  id          String    @id @default(cuid())
+  bookingId   String    @unique
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  passengerId String
+  otpHash     String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  isVerified  Boolean   @default(false)
+  verifiedAt  DateTime?
+  sentToEmail String?
+  createdAt   DateTime  @default(now())
+}
+
+model Notification {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     String   // NEW_REQUEST | BOOKING_ACCEPTED | PASSENGER_CANCELLED | OTP_VERIFICATION | RIDE_STARTED | PASSENGER_DROPPED | RIDE_COMPLETED | DOCUMENT_VERIFICATION | MEMBERSHIP_STATUS
+  title        String
+  message      String
+  metadataJson String?
+  isRead       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model RideHistory {
+  id                 String   @id @default(cuid())
+  bookingId          String   @unique
+  booking            Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  driverId           String
+  driver             Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  passengerId        String
+  bookingCode        String
+  passengerName      String
+  vehicleType        String
+  pickupAddress      String
+  destinationAddress String
+  distanceKm         Float
+  fare               Float
+  status             String   // COMPLETED | CANCELLED
+  rideDate           DateTime @default(now())
+  completedAt        DateTime?
+}
+
+model DriverEarning {
+  id          String   @id @default(cuid())
+  driverId    String
+  driver      Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  bookingId   String   @unique
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount      Float
+  platformFee Float    @default(0)
+  netEarning  Float
+  earnedAt    DateTime @default(now())
+}
+
+model Rating {
+  id          String           @id @default(cuid())
+  bookingId   String           @unique
+  booking     Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  driverId    String
+  driver      Driver           @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  passengerId String
+  passenger   PassengerProfile @relation(fields: [passengerId], references: [id])
+  score       Int
+  comment     String?
+  createdAt   DateTime         @default(now())
+}
+
+model PricingRule {
+  id                   String   @id @default(cuid())
+  vehicleType          String   @unique // CAR | AUTO
+  ratePerKm            Float
+  baseFare             Float    @default(0)
+  sharedDiscountFactor Float    @default(0.80)
+  updatedAt            DateTime @updatedAt
+}
